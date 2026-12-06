@@ -1,0 +1,14 @@
+#tp{position:fixed;left:calc(var(--sl) + 8px);top:calc(var(--sa) + 8px);z-index:6;padding:4px 10px;border-radius:99px;background:rgba(8,14,22,.82);border:1px solid var(--ln);color:#bfe9ff;font-size:11px;display:none;pointer-events:none}#boot{position:fixed;inset:0;z-index:99;background:#0a1117;color:#bfe9ff;display:flex;align-items:center;justify-content:center;font:600 14px system-ui,sans-serif;letter-spacing:.1em}#hp p{margin:5px 0;line-height:1.55}#hp details{margin:6px 0}#hp summary{padding:4px}#stl{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.55);z-index:10}#stl>div{background:#0f1a24;border:1px solid var(--ln);border-radius:14px;padding:16px 20px;width:min(340px,90vw)}#stb h3{margin:0 0 10px;font-size:15px}#stb .r{display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid #ffffff14;font-size:13px}#stb .t{font-size:15px;border-bottom:2px solid #ffffff40}#stb .p{color:#34d399}#stb .m{color:#f87171}#stb .w{margin-top:8px;color:#fbbf24;font-weight:700}#acp{position:fixed;inset:0;z-index:5;background:rgba(5,12,22,.94);display:flex;gap:14px;padding:calc(var(--sa) + 14px) 14px calc(var(--sb) + 14px);overflow:auto;color:#fff;align-items:stretch;text-align:left}
+#acp[hidden]{display:none!important}
+#acL{flex:0 0 230px;display:flex;flex-direction:column;gap:8px;overflow:auto}
+#menu #acL button{font-size:14px;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;padding:10px 12px;text-align:left}
+#acL button small{opacity:.75;font-size:11px;font-weight:500}
+#acL .sw{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+#acR{flex:1;min-width:0;display:flex;flex-direction:column;gap:10px;overflow:auto}
+#acV{background:#0b1a2a;border:1px solid var(--ln);border-radius:12px;padding:8px;text-align:center}
+#acC{width:100%;height:min(42vh,320px);display:block;border-radius:8px;touch-action:none;cursor:grab}#acV small{display:block;margin-top:4px;color:#7fa8bf;font-size:11px}
+#acI{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#acI div{background:#0b1a2a;border:1px solid var(--ln);border-radius:8px;padding:6px 9px;font-size:12px}
+#acI b{display:block;font-size:15px;color:#8fd3ff;margin-top:1px}
+#acB{display:flex;gap:8px}#acB button{flex:1;font-size:16px!important}
+@media(max-width:640px){#acp{flex-direction:column}#acL{flex:none;flex-direction:row;overflow-x:auto}#menu #acL button{min-width:158px;flex:none}#acC{height:32vh}}

@@ -1,0 +1,84 @@
+/* ===== Flight Pad OS (Turn 6) ===== */
+#tabF{width:min(680px,100%);height:min(500px,calc(100vh - 24px - var(--sa,0px) - var(--sb,0px)));border-radius:34px;padding:11px;background:linear-gradient(145deg,#2b2f35,#0c0d0f 40%,#16181b);box-shadow:0 0 0 1.5px #4a4f57,inset 0 0 0 2px #000,0 24px 60px #000d}
+#tabS.os{--fz:1;--bg1:#0b1d3a;--bg2:#3a1f5d;--bg3:#0f4c5c;--fg:#f5f7fa;--sub:#ffffffa6;--card:#ffffff1a;--card2:#ffffff12;--line:#ffffff26;--acc:#0a84ff;border-radius:24px;font:400 calc(13px*var(--fz))/1.35 -apple-system,BlinkMacSystemFont,"SF Pro Text","Pretendard","Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif;color:var(--fg);
+ background:radial-gradient(120% 90% at 10% 0%,var(--bg3) 0%,#0000 55%),radial-gradient(90% 80% at 100% 100%,var(--bg2) 0%,#0000 60%),linear-gradient(165deg,var(--bg1),#071022);letter-spacing:-.01em;position:relative}
+#tabS.os.lt{--bg1:#e9eef7;--bg2:#f4dff0;--bg3:#d6f0f4;--fg:#111418;--sub:#3c4350b0;--card:#ffffffc4;--card2:#ffffff9e;--line:#0000001a;color:var(--fg)}
+#tabS.os .sb{display:flex;align-items:center;justify-content:space-between;padding:8px 18px 2px;font:600 calc(12px*var(--fz))/1 -apple-system,system-ui,sans-serif;opacity:1;position:relative;height:22px}
+#tabS.os .sb .ck{display:flex;align-items:center;gap:5px}#tabS.os .sb #tabDot{width:7px;height:7px;border-radius:50%;display:none}
+#tabS.os .sb #tabDot.board{display:block;background:#ff9f0a;box-shadow:0 0 6px #ff9f0a}#tabS.os .sb #tabDot.arr{display:block;background:#30d158;box-shadow:0 0 6px #30d158;animation:pdBl 1.2s infinite}
+@keyframes pdBl{50%{opacity:.25}}
+#tabS.os .sb .isl{position:absolute;left:50%;top:6px;transform:translateX(-50%);width:86px;height:20px;border-radius:12px;background:#000}
+#tabS.os .sb .ri{display:flex;align-items:center;gap:5px}#tabS.os .sb .ri svg{height:11px;width:auto}#tabS.os .sb .ri svg:last-child{height:12px}#tabS.os .sb .ri b{font-weight:600;font-size:.92em}
+#tabS.os .hd{padding:6px 12px 6px;font:700 calc(17px*var(--fz))/1.2 -apple-system,system-ui,sans-serif;min-height:34px}
+#tabS.os.hm0 .hd{min-height:0;height:0;padding:0;overflow:hidden}
+#tabS.os .hd button{width:32px;height:32px;padding:0;border-radius:50%;background:var(--card2);border:0;color:var(--fg);display:flex;align-items:center;justify-content:center}
+#tabS.os .hd button svg{width:17px;height:17px}
+#tabS.os #tabB{padding:4px 16px 10px;font-size:1em}
+#tabS.os .hm{width:120px;height:5px;border-radius:3px;background:var(--fg);opacity:.55;margin:6px auto 8px}
+/* 홈 */
+#tabB .home{display:flex;flex-direction:column;min-height:100%;gap:14px;padding-top:6px}
+#tabB .wg{display:grid;grid-template-columns:1fr 1.35fr;gap:12px}
+#tabB .wg>div{border-radius:22px;padding:12px 14px;background:var(--card);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid var(--line);min-width:0}
+#tabB .clk b{display:block;font:200 calc(40px*var(--fz))/1 -apple-system,system-ui,sans-serif;letter-spacing:-.02em}#tabB .clk small{color:var(--sub)}
+#tabB .bkw{cursor:pointer;display:flex;flex-direction:column;justify-content:space-between;gap:4px}#tabB .bkw small{color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#tabB .bkw .rt{display:flex;align-items:center;gap:8px;font:700 calc(24px*var(--fz))/1.1 -apple-system,system-ui,sans-serif}#tabB .bkw .rt svg{width:18px;height:18px;transform:rotate(90deg);opacity:.8;flex:none}
+#tabB .bkw.board{box-shadow:inset 0 0 0 1.5px #ff9f0a88}#tabB .bkw.arr{box-shadow:inset 0 0 0 1.5px #30d158aa}
+#tabB .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:14px 8px;align-content:start;flex:1}
+#tab #tabB .app{all:unset;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px;font-size:calc(11.5px*var(--fz));color:var(--fg);-webkit-tap-highlight-color:transparent}
+#tabB .app i{position:relative;width:58px;height:58px;border-radius:15px;display:flex;align-items:center;justify-content:center;color:#fff;background:linear-gradient(160deg,var(--b),var(--a));box-shadow:0 4px 12px #0005,inset 0 1px 0 #ffffff40;transition:transform .12s}
+#tabB .app i svg{width:30px;height:30px;filter:drop-shadow(0 1px 1px #0003)}#tabB .app:active i{transform:scale(.9);filter:brightness(.85)}
+#tabB .app em{position:absolute;top:-5px;right:-5px;min-width:18px;height:18px;padding:0 5px;box-sizing:border-box;border-radius:9px;background:#ff3b30;color:#fff;font:700 11px/18px system-ui;text-align:center;box-shadow:0 0 0 2px #0006}
+#tabB .app em:empty{min-width:12px;width:12px;height:12px;padding:0;top:-3px;right:-3px}
+#tabB .app span{text-shadow:0 1px 2px #0006;white-space:nowrap}#tabS.lt #tabB .app span{text-shadow:none}
+#tabB .dock{display:flex;justify-content:center;gap:22px;padding:10px 18px;margin:0 auto 2px;border-radius:28px;background:var(--card2);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);border:1px solid var(--line)}
+#tabB .dock .app i{width:54px;height:54px;border-radius:14px}
+/* 카드/공통 (기존 페이지도 OS 톤으로) */
+#tabS.os #tabB .cd{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:13px 14px;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+#tabS.os #tabB .kv b{font-size:1.08em}#tabS.os #tabB small{color:var(--sub)}
+#tabS.os #tab button,#tabS.os #tabB button:not(.app){border-radius:12px;background:var(--card2);border:1px solid var(--line);color:var(--fg)}
+#tabS.os #tabB .go{background:var(--acc)!important;border-color:transparent!important;color:#fff!important;border-radius:14px;font-weight:700}
+#tabS.os #tabB .go.cx{background:#ff3b30!important}
+#tabS.os #tabB .stt{color:#ff9f0a}#tabS.os #tabB .ds{color:#30d158}
+#tabB .nr{display:flex;align-items:center;gap:6px;margin:2px 0 6px 64px;padding:5px 12px!important;font-size:.95em}#tabB .nr svg{width:16px;height:16px;color:var(--acc)}
+#tabB .kv small.eta{display:block;font-size:.82em}
+/* 이력 */
+#tabB .hs .sum{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}#tabB .hs .sum>div{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px 12px}
+#tabB .hs .sum b{display:block;font-size:1.35em}#tabB .p{color:#30d158}#tabB .m{color:#ff6b5e}
+#tabB .hs .it{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px 12px;margin-bottom:8px}
+#tabB .hs .r1{display:flex;align-items:center;gap:8px;font-size:1.15em}#tabB .hs .r1 svg{width:15px;height:15px;transform:rotate(90deg);opacity:.7}#tabB .hs .r1 span{margin-left:auto;font-size:.8em;color:var(--sub)}
+#tabB .hs .kv{margin-top:6px}
+/* 설정 */
+#tabB .st .grp{background:var(--card);border:1px solid var(--line);border-radius:16px;margin-bottom:12px;overflow:hidden}
+#tabB .st .gl{font-size:.78em;text-transform:uppercase;letter-spacing:.06em;color:var(--sub);padding:9px 14px 2px}
+#tabB .st .row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 14px;border-top:1px solid var(--line)}#tabB .st .gl+.row{border-top:0}
+#tabB .seg{display:flex;padding:2px;border-radius:10px;background:var(--card2);gap:2px}
+#tabS.os #tabB .seg button{border:0;background:transparent;padding:5px 10px;border-radius:8px;font-size:.92em;min-height:0}
+#tabS.os #tabB .seg button.on{background:var(--acc);color:#fff}
+#tabB .sm{padding:4px 12px!important}
+/* 날씨 앱 */
+#tabB .wxc{display:flex;gap:12px;align-items:center;margin-bottom:8px}#tabB .wxc .wi{color:#ffd60a;flex:none}#tabB .wxc b{display:block;font-size:1.1em}#tabB .wxc small{display:block}
+#tabB small.mt,#wxPn small.mt{font-family:ui-monospace,Menlo,monospace;font-size:.78em;opacity:.8;word-break:break-all}
+/* 상단 메뉴 Flight Pad 배지 */
+#tbt{position:relative}#tbt.bdg::after{content:'';position:absolute;top:3px;right:3px;width:8px;height:8px;border-radius:50%;background:#ff9f0a;box-shadow:0 0 0 2px #0008}
+#tbt.bdg.arr::after{background:#30d158;animation:pdBl 1.2s infinite}
+/* ===== 날씨 패널 / 안내 ===== */
+#wxPn{position:fixed;right:calc(var(--sr,0px) + 12px);top:calc(var(--st,0px) + 56px);z-index:60;width:min(330px,calc(100vw - 24px));max-height:calc(100vh - 80px);overflow:auto;padding:12px;border-radius:20px;
+ background:rgba(22,26,32,.86);backdrop-filter:blur(22px) saturate(1.4);-webkit-backdrop-filter:blur(22px) saturate(1.4);border:1px solid #ffffff22;color:#f5f7fa;box-shadow:0 18px 40px #0008;font:13px/1.35 -apple-system,system-ui,"Pretendard",sans-serif}
+#wxPn[hidden]{display:none}#wxPn .hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}#wxPn .hd b{font-size:16px}
+#wxPn button{min-height:0;border-radius:10px;background:#ffffff18;border:1px solid #ffffff22;color:#fff;padding:5px 10px;font-size:12px;box-shadow:none}
+#wxPn .hd button{width:28px;height:28px;padding:0;border-radius:50%;display:flex;align-items:center;justify-content:center}
+#wxPn .seg{display:flex;gap:2px;padding:2px;border-radius:11px;background:#ffffff14;margin-bottom:8px}#wxPn .seg button{flex:1;border:0;background:transparent}#wxPn .seg button.on{background:#0a84ff}
+#wxPn .chips{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:8px}#wxPn .chips button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 4px}#wxPn .chips button.on{background:#0a84ff;border-color:#0a84ff}
+#wxPn .nt{font-size:11.5px;opacity:.7;margin-bottom:8px}
+#wxPn .now{display:flex;gap:10px;align-items:center;padding:10px;border-radius:14px;background:#ffffff12;margin-bottom:8px}#wxPn .now>svg{color:#ffd60a;flex:none}#wxPn .now b{display:block}#wxPn .now small{display:block;opacity:.8}
+#wxPn .rows .r{display:flex;align-items:center;gap:8px;padding:7px 2px;border-top:1px solid #ffffff18}#wxPn .rows .r span{flex:1}#wxPn .rows b{min-width:46px;text-align:right}#wxPn b.g{color:#30d158}#wxPn b.w{color:#ff9f0a}
+#wxPn button:disabled{opacity:.4}
+#wxAdv{position:fixed;left:50%;transform:translateX(-50%);top:calc(var(--st,0px) + 100px);z-index:14;display:flex;flex-direction:column;gap:4px;cursor:pointer}
+#wxAdv[hidden]{display:none}#wxAdv>div{display:flex;align-items:center;gap:7px;padding:6px 12px;border-radius:12px;background:rgba(40,28,6,.88);border:1px solid #ffb020;color:#ffd48a;font:700 12.5px system-ui,sans-serif;backdrop-filter:blur(8px)}
+#wxAdv>div.ice{background:rgba(6,26,44,.88);border-color:#64d2ff;color:#bfeaff}
+#tbwx.on,#tbmc.on{background:#0a84ff55}
+body.inmenu #wxAdv,body.inmenu #wxPn{display:none}
+/* 경제 모델 (Turn 6b) */
+#tabB .eco6 .row6{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
+#tabB .eco6 .kv small{display:block;font-size:.8em;font-weight:400}
+#stb .r.eco small{opacity:.75;font-size:11px}

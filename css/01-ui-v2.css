@@ -1,0 +1,17 @@
+:root{--pn:rgba(10,18,28,.78);--ln:rgba(140,190,225,.22);--tx:#e4f1fa;--gn:#34d399;--am:#fbbf24;--rd:#f87171;--ac:#38bdf8}
+button{background:linear-gradient(#1a2b3a,#122030);border:1px solid var(--ln);border-radius:8px;transition:transform .12s,background .15s,border-color .15s,box-shadow .15s;letter-spacing:.01em}
+button:hover{border-color:var(--ac);box-shadow:0 0 0 1px #38bdf855,0 4px 14px #0006}
+button:active{transform:translateY(1px) scale(.98)}
+button.on{background:linear-gradient(#17694a,#0f4a35);border-color:var(--gn)}
+details,.pn>details{background:var(--pn);border:1px solid var(--ln);border-radius:12px;box-shadow:0 8px 24px #0008,inset 0 1px #ffffff12}
+summary{font-weight:700;letter-spacing:.04em}
+#tb{padding:4px;background:rgba(8,14,22,.72);border:1px solid var(--ln);border-radius:12px}
+#tb button{border-radius:8px;font-weight:600}
+#tbmo{color:#fde68a;border-color:#a16207;background:linear-gradient(#3a2a08,#2a1d05);font-variant-numeric:tabular-nums}
+#cockpit{border-radius:16px;border-color:rgba(56,189,248,.35)}
+#cockpitHead{background:linear-gradient(90deg,#10303f,#0a1520);color:#bfe9ff}
+#bigR b{font-variant-numeric:tabular-nums;text-shadow:0 0 12px currentColor}
+#menu button,#msg button{border-radius:10px;padding:10px 14px;font-weight:700}
+#menu select{border-radius:8px;background:#0f1b27;color:var(--tx);border:1px solid var(--ln);padding:7px}
+#msg>div{border-radius:16px;box-shadow:0 20px 60px #000a}
+#tt{border-radius:10px;}

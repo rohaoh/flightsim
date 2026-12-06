@@ -1,0 +1,22 @@
+/* ===== MCDU 전체 화면 (태블릿형) ===== */
+#mcX{position:fixed;inset:0;z-index:9050;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.55);padding:10px;touch-action:none;backdrop-filter:blur(3px)}
+#mcX[hidden]{display:none}
+#mcX .dev{width:min(560px,100%);max-height:calc(100vh - 20px);overflow:auto;padding:12px 14px 16px;border-radius:26px;background:linear-gradient(160deg,#3a4046,#23272b 45%,#1a1d20);box-shadow:0 0 0 1.5px #555c63,inset 0 1px 0 #ffffff22,0 24px 60px #000c;color:#e9edf0;font:12px system-ui,-apple-system,sans-serif}
+#mcX .top{display:flex;align-items:center;gap:10px;margin-bottom:8px}#mcX .top b{font:800 15px/1 system-ui;letter-spacing:.12em}#mcX .top small{flex:1;opacity:.55;font-size:11px}
+#mcX button{min-height:0;box-shadow:none;margin:0;font:700 12px/1.05 system-ui,sans-serif;color:#eef2f4;border-radius:6px;border:1px solid #0a0c0d;background:linear-gradient(#4a5258,#2f353a);box-shadow:inset 0 1px 0 #ffffff26,0 2px 0 #0008;padding:0;display:flex;align-items:center;justify-content:center;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#mcX button:active{transform:translateY(1px);box-shadow:inset 0 1px 3px #000a}
+#mcX .top button{width:32px;height:32px;border-radius:50%}
+#mcX .mid{display:grid;grid-template-columns:34px 1fr 34px;gap:8px;align-items:stretch}
+#mcX .lsk{display:flex;flex-direction:column;justify-content:space-around;padding:30px 0 34px}#mcX .lsk button{height:22px;border-radius:4px}
+#mcX .scr{background:#020604;border-radius:6px;box-shadow:inset 0 0 0 3px #000,inset 0 0 22px #000;padding:8px 10px 6px;font:700 clamp(12px,3.2vw,16px)/1.25 ui-monospace,"SF Mono",Menlo,Consolas,monospace;min-height:330px;display:flex;flex-direction:column}
+#mcX .scr .t{text-align:center;color:#fff;margin-bottom:2px;position:relative}#mcX .scr .t span{position:absolute;right:0;font-size:.8em}
+#mcX .scr .ln{display:flex;justify-content:space-between;white-space:pre;min-height:1.25em}#mcX .scr .ln.s{font-size:.72em;font-weight:500;color:#e2e2e2;min-height:1.15em;line-height:1.3}
+#mcX .scr .sp{margin-top:auto;color:#fff;min-height:1.3em;white-space:pre}#mcX .scr .sp.m{color:#ffb020}#mcX .scr .sp i{display:inline-block;width:.6em;height:1em;background:#fff;vertical-align:-.15em;animation:mcB 1s steps(1) infinite}
+@keyframes mcB{50%{opacity:0}}
+#mcX .scr .off{margin:auto;text-align:center;color:#ffb020}#mcX .scr .off small{color:#aaa;font:500 11px system-ui}
+#mcX .fk{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin:12px 0 10px}#mcX .fk button{height:36px;font-size:10.5px}
+#mcX .kb{display:grid;grid-template-columns:3fr 6fr;gap:12px}#mcX .num{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}#mcX .alp{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+#mcX .num button,#mcX .alp button{height:32px;border-radius:50%;aspect-ratio:auto;font-size:13px}#mcX .alp button{border-radius:7px}
+#mcX .alp .clr{background:linear-gradient(#6b5a2e,#4a3d1c)}
+@media(max-width:520px){#mcX .fk{grid-template-columns:repeat(5,1fr)}#mcX .kb{grid-template-columns:1fr}#mcX .scr{min-height:270px}}
+@media(max-height:560px){#mcX .mid{grid-row:2/4}#mcX .dev{display:grid;grid-template-columns:1.1fr 1fr;gap:12px;align-items:start;width:min(900px,100%)}#mcX .top{grid-column:1/-1;margin:0}#mcX .fk{margin-top:0;grid-template-columns:repeat(5,1fr)}#mcX .scr{min-height:250px}}
