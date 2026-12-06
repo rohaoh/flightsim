@@ -24,7 +24,7 @@ function protSet(){const s=new Set();
 const userDataOk=o=>{for(const k in o.userData)if(k!=='noBatch'&&k!=='m51')return false;return true};
 function eligible(o,prot,fan){
  if(!o.isMesh||o.isInstancedMesh||o.isSkinnedMesh||!o.visible||o.children.length||prot.has(o))return false;
- const m=o.material,g=o.geometry;if(!m||Array.isArray(m)||!g||!g.attributes.position||g.groups.length||g.morphAttributes&&Object.keys(g.morphAttributes).length)return false;
+ const m=o.material,g=o.geometry;if(!m||Array.isArray(m)||!g||!g.attributes.position||g.morphAttributes&&Object.keys(g.morphAttributes).length)return false;
  if(m.isMeshBasicMaterial||m.isShaderMaterial||m.isRawShaderMaterial||m.isPointsMaterial||m.isLineBasicMaterial)return false;
  if(m.transparent&&o.parent!==fan)return false;
  if(o.onBeforeRender!==T.Object3D.prototype.onBeforeRender||!userDataOk(o))return false;
