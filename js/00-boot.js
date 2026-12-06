@@ -1,0 +1,11 @@
+(()=>{const d=Object.getOwnPropertyDescriptor(Node.prototype,'textContent');Object.defineProperty(Node.prototype,'textContent',{get:d.get,set(v){const t=v==null?'':String(v);if(this.nodeType===1&&this.childNodes.length===1&&this.firstChild.nodeType===3&&this.firstChild.data===t)return;d.set.call(this,v)},configurable:true})})();
+(()=>{let v=null;try{v=localStorage.getItem('sim_map')}catch(e){v='l'}if(v||/[?&]size=[sml]/.test(location.search))return;
+ const o=document.createElement('div');o.style.cssText='position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;background:#07121f;color:#fff;font-family:system-ui,sans-serif;padding:16px';
+ const sd=(/[?&]seed=(\d+)/.exec(location.search)||[])[1];
+ o.innerHTML='<div style="max-width:420px;width:100%;text-align:center"><div style="font-size:22px;font-weight:700;margin-bottom:6px">맵 크기 선택</div><div style="opacity:.7;font-size:13px;margin-bottom:18px">처음 한 번만 묻습니다. 나중에 메인 메뉴에서 바꿀 수 있어요.</div>'+
+ [['s','소형','가볍고 빠름 · 기존 크기'],['m','중형','가로·세로 1.35배'],['l','대형 (증설)','가로·세로 1.7배 · 권장']].map(q=>'<button data-k="'+q[0]+'" style="display:block;width:100%;margin:8px 0;padding:14px;border-radius:12px;border:1px solid #2b5b86;background:#0e2a45;color:#fff;font-size:16px;cursor:pointer"><b>'+q[1]+'</b><br><span style="opacity:.7;font-size:12px">'+q[2]+'</span></button>').join('')+'</div>';
+ o.onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.k;try{localStorage.setItem('sim_map',k)}catch(e){}{const q=(sd?'?seed='+sd+'&':'?')+'size='+k;try{sessionStorage.setItem('sim_nav',q);location.replace(location.pathname+location.hash)}catch(e){location.search=q}}};
+ document.documentElement.appendChild(o);window.stop()})();
+function showErr(m){let d=document.getElementById('err');if(!d){d=document.createElement('div');d.id='err';d.style.cssText='position:fixed;left:8px;right:8px;top:40%;z-index:30;background:#5a1812;color:#fff;padding:8px;font:12px monospace;user-select:text';d.onclick=()=>d.remove();document.body.appendChild(d)}d.textContent+=m+' | '}
+addEventListener('error',e=>showErr((e.message=='Script error.'?'Script error (외부 스크립트/WebGL 문제 가능 — 위 안내 확인)':(e.message||'스크립트 로드 실패'))+' @'+(e.lineno||'?')),true);
+const ce=console.error;console.error=(...a)=>{ce(...a);showErr(a.join(' ').slice(0,300))};
