@@ -9,7 +9,7 @@
 if(/[?&]noacmerge/.test(location.search))return;
 if(typeof build!=='function'||!window.THREE)return;
 const T=THREE,M4=new T.Matrix4(),N3=new T.Matrix3(),V=new T.Vector3();
-const ST=window.ACMERGE={meshes:0,merged:0,calls:0,off:false};
+const ST=window.ACMERGE={meshes:0,merged:0,calls:0,off:false,isSoft:o=>false};
 
 // 84-cabin 의 exteriorWin 과 같은 판정: 가운데가 막힌 창 둘레 원판인가
 function capDisc(g){const p=g.attributes.position;if(!p||p.count!==63)return false;for(let i=1;i<21;i++)if(Math.abs(p.getX(i)-p.getX(0))+Math.abs(p.getY(i)-p.getY(0))+Math.abs(p.getZ(i)-p.getZ(0))>1e-6)return false;return true}
@@ -83,6 +83,45 @@ function dedupeNode(node,prot,pm){let canon=null,n=0;
   canon=canon||new Map();const k=matSig(m),c=canon.get(k);if(!c)canon.set(k,m);else if(c!==m){o.material=c;n++}}
  return n}
 
+/* ===== 조종석 소프트 병합 =====
+ 조종석(CK.G) 부품은 다른 모듈이 직접 잡고 움직일 수 있어서(요크·스위치 등) 영구 병합하지 않는다.
+ 합친 묶음의 원본은 씬에서 빼 두되 부모·참조는 그대로 두고, 렌더 직전마다 원본의 위치/회전/크기/가시성/재질이 바뀌었는지 검사한다.
+ 바뀌었으면 그 묶음만 같은 프레임에 즉시 원본으로 복원(이후 계속 개별 그리기) → 화면·동작 동일.
+ remove/add/traverse 도 원본이 그대로 있는 것처럼 동작하게 후킹(10-drawbatch 와 같은 방식). */
+const SB=new Set(),SMEM=new Map(),SPAR=new Map();ST.isSoft=o=>SMEM.has(o);ST.softCount=()=>SB.size;
+const pRm=T.Object3D.prototype.remove,pAdd=T.Object3D.prototype.add,pTrv=T.Object3D.prototype.traverse;
+function snapTo(o,a,i){const p=o.position,q=o.quaternion,s=o.scale;a[i]=p.x;a[i+1]=p.y;a[i+2]=p.z;a[i+3]=q.x;a[i+4]=q.y;a[i+5]=q.z;a[i+6]=q.w;a[i+7]=s.x;a[i+8]=s.y;a[i+9]=s.z;a[i+10]=o.visible?1:0}
+function softUnbatch(b,why){if(b.dead)return;b.dead=1;SB.delete(b);ST.softUnbatched=(ST.softUnbatched||0)+1;if(window.ACMERGE_DEBUG)console.info('[ACMERGE] soft unbatch',b.list.length,why);
+ try{pRm.call(b.node,b.mesh)}catch(e){}try{b.mesh.geometry.dispose()}catch(e){}
+ const st=SPAR.get(b.node);
+ for(const o of b.list){SMEM.delete(o);if(st)st.delete(o);if(b.node.children.indexOf(o)<0)b.node.children.push(o)}}
+T.Object3D.prototype.remove=function(...objs){for(const o of objs){const b=o&&SMEM.get(o);if(b)softUnbatch(b,'remove')}return pRm.apply(this,objs)};
+T.Object3D.prototype.add=function(...objs){for(const o of objs){const b=o&&SMEM.get(o);if(b)softUnbatch(b,'re-add')}return pAdd.apply(this,objs)};
+T.Object3D.prototype.traverse=function(cb){pTrv.call(this,cb);const st=SPAR.get(this);if(st&&st.size)for(const o of[...st])cb(o)};
+const attached=o=>{for(let q=o;q;q=q.parent)if(q===S)return true;return false};
+function softCheck(){if(!SB.size)return;const a=new Float64Array(11);
+ for(const b of[...SB]){if(b.dead)continue;
+  if(!attached(b.node)){b.dead=1;SB.delete(b);for(const o of b.list)SMEM.delete(o);SPAR.delete(b.node);continue} // 지워진 기체의 묶음은 정리만
+  for(let i=0;i<b.list.length;i++){const o=b.list[i];snapTo(o,a,0);const s=b.snaps,k=i*11;
+   if(o.material!==b.mats[i]||o.parent!==b.node||a[0]!==s[k]||a[1]!==s[k+1]||a[2]!==s[k+2]||a[3]!==s[k+3]||a[4]!==s[k+4]||a[5]!==s[k+5]||a[6]!==s[k+6]||a[7]!==s[k+7]||a[8]!==s[k+8]||a[9]!==s[k+9]||a[10]!==s[k+10]){softUnbatch(b,'changed');break}}}}
+const rr0=R.render;R.render=function(){try{softCheck()}catch(e){console.warn('[ACMERGE] check',e)}return rr0.apply(this,arguments)};
+function ckProt(){const s=new Set(),seen=new Set(),walk=(v,d)=>{if(!v||d>3||seen.has(v))return;if(v.isObject3D){s.add(v);return}if(Array.isArray(v)){seen.add(v);v.forEach(x=>walk(x,d+1));return}if(typeof v==='object'&&!v.isMaterial&&!v.isTexture&&!(v instanceof HTMLElement)&&!v.isVector3){seen.add(v);for(const k in v)try{walk(v[k],d+1)}catch(e){}}};
+ try{for(const k in CK)walk(CK[k],0)}catch(e){}return s}
+function softMergeCockpit(){let g=null;try{g=CK&&CK.G}catch(e){}if(!g||g.userData.m52s)return 0;g.userData.m52s=1;
+ const prot=protSet(),cp=ckProt();cp.forEach(o=>prot.add(o));let n=0;const nodes=[];g.traverse(o=>nodes.push(o));
+ for(const node of nodes){const buckets=new Map();
+  for(const o of node.children){if(!eligible(o,prot,null))continue;const gm=o.geometry;
+   const key=[o.material.uuid,o.castShadow?1:0,o.receiveShadow?1:0,o.renderOrder,o.frustumCulled?1:0,o.layers.mask,gm.index?1:0,Object.keys(gm.attributes).sort().join(',')].join('|');
+   let b=buckets.get(key);if(!b)buckets.set(key,b=[]);b.push(o)}
+  for(const list of buckets.values()){if(list.length<2)continue;const first=list[0],geo=mergeList(list,false),m=new T.Mesh(geo,first.material);
+   m.castShadow=first.castShadow;m.receiveShadow=first.receiveShadow;m.renderOrder=first.renderOrder;m.frustumCulled=first.frustumCulled;m.layers.mask=first.layers.mask;m.userData.m52=1;
+   const snaps=new Float64Array(list.length*11);list.forEach((o,i)=>snapTo(o,snaps,i*11));
+   const b={node,list,mesh:m,snaps,mats:list.map(o=>o.material),dead:0};
+   pAdd.call(node,m);let st=SPAR.get(node);if(!st)SPAR.set(node,st=new Set());
+   for(const o of list){const i=node.children.indexOf(o);if(i>=0)node.children.splice(i,1);SMEM.set(o,b);st.add(o)}
+   SB.add(b);n+=list.length}}
+ ST.softMerged=(ST.softMerged||0)+n;return n}
+
 function run(){if(ST.off||typeof P==='undefined'||!P||P.userData.m52)return;P.userData.m52=1;
  ST.meshes=ST.merged=ST.calls=0;const prot=protSet(),skip=new Set();ST.wingMats=dedupeWingMats();
  try{if(typeof CK!=='undefined'&&CK&&CK.G)skip.add(CK.G)}catch(e){}
@@ -91,6 +130,7 @@ function run(){if(ST.off||typeof P==='undefined'||!P||P.userData.m52)return;P.us
  const inSkip=o=>{for(let q=o;q;q=q.parent)if(skip.has(q))return true;return false};
  const pm=protMats();ST.dedup=0;
  for(const n of nodes){if(inSkip(n))continue;try{ST.dedup+=dedupeNode(n,prot,pm);mergeNode(n,prot,fans.has(n)?n:null)}catch(e){console.warn('[ACMERGE]',e)}}
+ try{softMergeCockpit()}catch(e){console.warn('[ACMERGE] cockpit',e)}
  if(window.ACMERGE_DEBUG)console.info('[ACMERGE] 메시',ST.meshes,'→ 병합 대상',ST.merged,'/ 결과 호출',ST.calls)}
 
 const b0=build;
