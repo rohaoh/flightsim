@@ -49,4 +49,22 @@ window.say=say=function(t,gap,pr,o){let x=t;const ko=HANGUL.test(String(t));
  if(r){if(atc)squelch(.07);clearInterval(ka);const v=(o&&o.voice)||(typeof VO!=='undefined'&&VO.v);if(v&&!v.localService)ka=setInterval(()=>{if(!SS.speaking){clearInterval(ka);return}SS.pause();SS.resume()},9000)}
  return r};
 console.info('[TTS] voices',TTSV.en.slice(0,5).map(v=>v.name),'ko',TTSV.ko&&TTSV.ko.name);
+
+/* ---- iOS/iPadOS(WebKit) 대응: 음성이 아예 안 나오는 문제 ----
+   1) WebKit 은 첫 speak() 가 사용자 터치/키 입력 안에서 호출돼야 이후 음성이 나온다. 관제 응답은 타이머로 늦게 나오므로
+      첫 입력 때 음량 0 짜리 발화를 한 번 해서 음성 재생을 풀어 둔다(소리 없음).
+   2) 고른 음성이 기기에 내려받아지지 않았거나 깨져 있으면 조용히 실패한다 → 시작/오류를 감시해, 안 나오면 기본 음성으로 한 번 다시 읽는다. */
+{let unlocked=false;
+ const unlock=()=>{if(unlocked)return;unlocked=true;try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;u.rate=2;SS.speak(u)}catch(e){}
+  try{if(typeof snd!=='undefined'&&snd.c&&snd.c.state==='suspended')snd.c.resume()}catch(e){}
+  ['pointerdown','touchend','keydown','click'].forEach(t=>removeEventListener(t,unlock,true))};
+ ['pointerdown','touchend','keydown','click'].forEach(t=>addEventListener(t,unlock,{capture:true,passive:true}));
+ const sp0=SS.speak.bind(SS);
+ SS.speak=function(u){
+  try{if(u&&u.voice&&!u.__rt){let started=false;const retry=why=>{if(u.__rt)return;u.__rt=1;try{console.warn('[TTS] 음성 재생 실패, 기본 음성으로 재시도:',why,u.voice&&u.voice.name);
+     const n=new SpeechSynthesisUtterance(u.text);n.lang=u.lang||'en-US';n.rate=u.rate;n.pitch=u.pitch;n.volume=u.volume;n.__rt=1;sp0(n)}catch(e){}};
+    u.addEventListener('start',()=>{started=true});
+    u.addEventListener('error',e=>{if(e&&(e.error==='canceled'||e.error==='interrupted'))return;if(!started)retry(e&&e.error)});
+    setTimeout(()=>{if(!started&&!SS.speaking&&!SS.paused){try{SS.cancel()}catch(e){}retry('no start')}},2500)}}catch(e){}
+  return sp0(u)}}
 })();
