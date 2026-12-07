@@ -125,7 +125,7 @@ nav.addEventListener('click',e=>{const b=e.target.closest('button');if(b)show(b.
 const btn=document.createElement('button');btn.id='gdBtn';btn.type='button';btn.innerHTML=ico('keys')+'<span>안내 보기</span>';
 const spin=document.getElementById('spin');if(spin&&spin.parentNode===ld)spin.after(btn);else ld.appendChild(btn);
 
-function open(){isOpen=true;ov.classList.add('on');if(!ct.innerHTML)show(cur);sync()}
+function open(){isOpen=true;ov.style.setProperty('visibility','visible','important');ov.classList.add('on');if(!ct.innerHTML)show(cur);sync()}
 function close(){isOpen=false;ov.classList.remove('on');if(pending){const f=pending;pending=null;try{f()}catch(e){console.error(e)}}}
 btn.addEventListener('click',open);
 ov.querySelector('#gdX').addEventListener('click',close);go.addEventListener('click',close);
