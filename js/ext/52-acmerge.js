@@ -61,8 +61,18 @@ function mergeNode(node,prot,fan){
   m.castShadow=first.castShadow;m.receiveShadow=first.receiveShadow;m.renderOrder=first.renderOrder;m.frustumCulled=first.frustumCulled;m.layers.mask=first.layers.mask;m.userData.m52=1;
   node.add(m);for(const o of b.list)node.remove(o);ST.merged+=b.list.length;ST.calls++}}
 
+
+/* 날개: wingBend 가 메시마다 재질을 복제(휨 셰이더 주입)해서 같은 재질이 수십 개로 갈라져 있다 → 속성이 완전히 같은 것끼리 한 재질로 통합.
+ 날개 하위에만 적용(동적으로 바뀌는 재질 — 창·로고·브레이크 열 — 은 날개에 없음). */
+function matSig(m){const t=x=>x&&x.uuid;
+ return[m.type,m.color&&m.color.getHex(),m.emissive&&m.emissive.getHex(),m.emissiveIntensity,m.roughness,m.metalness,m.opacity,m.transparent,m.side,t(m.map),t(m.bumpMap),m.bumpScale,t(m.alphaMap),t(m.emissiveMap),t(m.envMap),m.envMapIntensity,m.polygonOffset,m.polygonOffsetFactor,m.polygonOffsetUnits,m.clearcoat,m.clearcoatRoughness,m.name,m.vertexColors,m.flatShading,m.depthWrite,m.depthTest,m.alphaTest,m.onBeforeCompile&&m.onBeforeCompile.toString(),m.customProgramCacheKey&&m.customProgramCacheKey()].join('|')}
+function dedupeWingMats(){let n=0;
+ try{for(const w of wingG){const canon=new Map();w.traverse(o=>{if(!o.isMesh||!o.material||Array.isArray(o.material)||o.material.isShaderMaterial)return;
+   const k=matSig(o.material),c=canon.get(k);if(!c)canon.set(k,o.material);else if(c!==o.material){o.material=c;n++}})}}catch(e){console.warn('[ACMERGE] wing mats',e)}
+ return n}
+
 function run(){if(ST.off||typeof P==='undefined'||!P||P.userData.m52)return;P.userData.m52=1;
- ST.meshes=ST.merged=ST.calls=0;const prot=protSet(),skip=new Set();
+ ST.meshes=ST.merged=ST.calls=0;const prot=protSet(),skip=new Set();ST.wingMats=dedupeWingMats();
  try{if(typeof CK!=='undefined'&&CK&&CK.G)skip.add(CK.G)}catch(e){}
  const fans=new Set();try{engO.forEach(e=>fans.add(e.fan))}catch(e){}
  const nodes=[];P.traverse(o=>{nodes.push(o)});
