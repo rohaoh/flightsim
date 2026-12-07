@@ -74,7 +74,7 @@ const st0=document.createElement('style');st0.textContent=`
 #gdBtn:hover{background:linear-gradient(180deg,#123652,#0c2336)}#gdBtn svg{color:#7dd3fc}
 @keyframes gdp{0%{box-shadow:0 0 0 0 #7dd3fc55}70%,100%{box-shadow:0 0 0 14px #7dd3fc00}}
 #gdOv{position:fixed;inset:0;z-index:10050;display:none;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 0,#0d2236f0,#03080dfa 70%);padding:max(12px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom));color:#d7e6f2;font:14px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
-#gdOv.on{display:flex;visibility:visible!important}
+#gdOv.on,body.inmenu>#gdOv.on{display:flex;visibility:visible!important}
 #gdBox{width:min(1000px,100%);height:min(86vh,820px);display:flex;flex-direction:column;border:1px solid #234257;border-radius:18px;background:linear-gradient(180deg,#0b1a27,#08131d);box-shadow:0 24px 80px #000a,inset 0 1px #ffffff12;overflow:hidden}
 #gdHd{display:flex;align-items:center;gap:14px;padding:14px 18px;border-bottom:1px solid #1c3447;background:linear-gradient(180deg,#0f2536,#0b1c2a)}
 #gdHd h3{margin:0;font-size:18px;letter-spacing:.02em;color:#fff}#gdHd small{display:block;color:#7fa8bf;font-size:12px;margin-top:1px}
