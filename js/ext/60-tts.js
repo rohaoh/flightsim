@@ -60,13 +60,14 @@ console.info('[TTS] voices',TTSV.en.slice(0,5).map(v=>v.name),'ko',TTSV.ko&&TTSV
  // WebKit(iOS)는 사용자 터치/키 입력 안에서 호출된 speak() 만 소리를 낸다(타이머로 늦게 부르면 오류도 없이 조용함).
  // 공백·음량 0 발화는 엔진이 건너뛸 수 있어 풀리지 않으므로, 실제 글자 + 아주 작은 음량으로 풀고,
  // 진짜 발화가 한 번 시작할 때까지는 입력이 있을 때마다(최대 1.5초 간격) 다시 푼다.
- const unlock=()=>{if(window.__ttsOk)return;const n=performance.now();if(n-lastU<1500)return;lastU=n;
+ const unlock=()=>{if(window.__ttsOk)return;const n=performance.now();if(n-lastU<350)return;lastU=n;
   try{if(SS.paused)SS.resume()}catch(e){}
   try{const u=new SpeechSynthesisUtterance('a');u.volume=.01;u.rate=2;u.lang='en-US';u.__un=1;SS.speak(u)}catch(e){}
   try{if(typeof snd!=='undefined'&&snd.c&&snd.c.state==='suspended')snd.c.resume()}catch(e){}};
- ['pointerdown','touchend','keydown','click'].forEach(t=>addEventListener(t,unlock,{capture:true,passive:true}));
- ['pointerdown','touchend','keydown'].forEach(t=>addEventListener(t,()=>{const q=window.__ttsPend;if(!q)return;window.__ttsPend=null;if(performance.now()-q.t>20000)return;
-  try{const n=new SpeechSynthesisUtterance(q.text);n.lang='en-US';n.rate=q.rate;n.pitch=q.pitch;n.volume=1;n.__rt=1;SS.cancel();setTimeout(()=>{try{SS.speak(n)}catch(e){}},130)}catch(e){}},{capture:true,passive:true}));
+ // 주의: pointerdown/touchstart 는 '사용자 활성화'로 인정되지 않는다(touchend·click·keydown 만 인정) → 그 이벤트에서만 푼다
+ ['touchend','click','keydown'].forEach(t=>addEventListener(t,unlock,{capture:true,passive:true}));
+ ['touchend','click','keydown'].forEach(t=>addEventListener(t,()=>{const q=window.__ttsPend;if(!q)return;window.__ttsPend=null;if(performance.now()-q.t>20000)return;
+  try{const n=new SpeechSynthesisUtterance(q.text);n.lang='en-US';n.rate=q.rate;n.pitch=q.pitch;n.volume=1;n.__rt=1;SS.speak(n)}catch(e){}},{capture:true,passive:true}));
  const sp0=SS.speak.bind(SS);
  SS.speak=function(u){
   try{if(u&&u.voice&&!u.__rt){let started=false;const retry=why=>{if(u.__rt)return;u.__rt=1;try{console.warn('[TTS] 음성 재생 실패, 기본 음성으로 재시도:',why,u.voice&&u.voice.name);
