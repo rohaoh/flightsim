@@ -71,13 +71,26 @@ function dedupeWingMats(){let n=0;
    const k=matSig(o.material),c=canon.get(k);if(!c)canon.set(k,o.material);else if(c!==o.material){o.material=c;n++}})}}catch(e){console.warn('[ACMERGE] wing mats',e)}
  return n}
 
+/* 같은 부모 안에서 속성이 완전히 같은 재질을 하나로 통합(병합 전처리). 런타임에 개별로 바뀌는 재질은 제외. */
+function protMats(){const s=new Set();
+ try{(LTS.logoM||[]).forEach(m=>s.add(m))}catch(e){}
+ try{s.add(gearG.userData.rot)}catch(e){}
+ try{engO.forEach(e=>{s.add(e.fm);if(e.blur)s.add(e.blur.material);if(e.flame)(e.flame.material&&s.add(e.flame.material));e.flame&&e.flame.traverse&&e.flame.traverse(o=>{o.material&&s.add(o.material)})})}catch(e){}
+ try{P.traverse(o=>{if(o.isMesh&&o.material&&(o.material.name==='win'||o.material.isMeshBasicMaterial||o.material.isShaderMaterial))s.add(o.material)})}catch(e){}
+ return s}
+function dedupeNode(node,prot,pm){let canon=null,n=0;
+ for(const o of node.children){if(!eligible(o,prot,null))continue;const m=o.material;if(pm.has(m)||Object.prototype.hasOwnProperty.call(m,'onBeforeCompile'))continue;
+  canon=canon||new Map();const k=matSig(m),c=canon.get(k);if(!c)canon.set(k,m);else if(c!==m){o.material=c;n++}}
+ return n}
+
 function run(){if(ST.off||typeof P==='undefined'||!P||P.userData.m52)return;P.userData.m52=1;
  ST.meshes=ST.merged=ST.calls=0;const prot=protSet(),skip=new Set();ST.wingMats=dedupeWingMats();
  try{if(typeof CK!=='undefined'&&CK&&CK.G)skip.add(CK.G)}catch(e){}
  const fans=new Set();try{engO.forEach(e=>fans.add(e.fan))}catch(e){}
  const nodes=[];P.traverse(o=>{nodes.push(o)});
  const inSkip=o=>{for(let q=o;q;q=q.parent)if(skip.has(q))return true;return false};
- for(const n of nodes){if(inSkip(n))continue;try{mergeNode(n,prot,fans.has(n)?n:null)}catch(e){console.warn('[ACMERGE]',e)}}
+ const pm=protMats();ST.dedup=0;
+ for(const n of nodes){if(inSkip(n))continue;try{ST.dedup+=dedupeNode(n,prot,pm);mergeNode(n,prot,fans.has(n)?n:null)}catch(e){console.warn('[ACMERGE]',e)}}
  if(window.ACMERGE_DEBUG)console.info('[ACMERGE] 메시',ST.meshes,'→ 병합 대상',ST.merged,'/ 결과 호출',ST.calls)}
 
 const b0=build;
