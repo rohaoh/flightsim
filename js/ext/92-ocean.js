@@ -81,13 +81,14 @@ ocean.userData.oldMat=ocean.material;ocean.material=mat;WATER.mat=mat;WATER.U=UN
 try{ocean.scale.set(3,1,3)}catch(e){}
 
 /* ---- 반사 렌더 (ocean.onBeforeRender) ---- */
-let busy=false,fr=0;
+let busy=false,fr=0;const FULLR=/[?&]fullrefl/.test(location.search);
 ocean.onBeforeRender=function(r,scene,cam){
  if(!WATER.refl||busy||cam!==C)return;
  if(cam.position.y<.5){UN.useR.value=0;return}
- if(MOB&&(fr++&1))return;
+ {const sp=typeof st!=='undefined'&&st&&st.v?st.v.length():0;WATER.fast=sp>(WATER.fast?75:90)}
+ if((MOB||!FULLR)&&!WATER.fast&&(fr++&1))return; // 반사는 2프레임에 1번 갱신(직전 반사 텍스처와 그때의 변환행렬을 그대로 써서 어긋남 없음). ?fullrefl 이면 매 프레임
  busy=true;
- try{r.getDrawingBufferSize(sz);const k=MOB?.33:.5,w=Math.max(64,sz.x*k|0),h=Math.max(64,sz.y*k|0);if(rt.width!==w||rt.height!==h)rt.setSize(w,h);
+ try{r.getDrawingBufferSize(sz);const k=MOB?.33:(WATER.fast?.44:.5),w=Math.max(64,sz.x*k|0),h=Math.max(64,sz.y*k|0);if(rt.width!==w||rt.height!==h)rt.setSize(w,h);
   cam.updateMatrixWorld();mc.copy(cam);
   // 거울 카메라 (y=0 평면 기준)
   v1.setFromMatrixPosition(cam.matrixWorld);mc.position.set(v1.x,-v1.y,v1.z);
