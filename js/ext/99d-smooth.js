@@ -60,14 +60,15 @@ let LG=null,NL=null;function* walk(root){const st=[root];while(st.length){const 
 function listStep(){if(!LG){LG=walk(S);NL=[]}for(let k=0;k<1500;k++){const r=LG.next();if(r.done){LST=NL;LG=null;return}const o=r.value;if(!o.isMesh||o.isInstancedMesh||o.children.length||o===oc||!o.geometry)continue;const g=o.geometry;if(!g.attributes||!g.attributes.position)continue;if(!g.boundingSphere)g.computeBoundingSphere();if(g.boundingSphere&&g.boundingSphere.radius<60)NL.push(o)}}
 function tiny(r,cam){HID.length=0;if(!LST.length)list();else if(LG||++lf%180===0)listStep();
  r.getDrawingBufferSize(SZ);const MOBQ=matchMedia('(pointer:coarse)').matches,h=SZ.y*(MOBQ?.33:.5),foc=h/(2*Math.tan((cam.fov||60)*Math.PI/360)),cx=cam.matrixWorld.elements[12],cy=cam.matrixWorld.elements[13],cz=cam.matrixWorld.elements[14];
+ const TH=window.WATER&&WATER.fast?2.5:1; // 고속 비행 중에는 반사에서 2.5픽셀 미만 물체까지 생략(평소 1픽셀)
  for(let i=0;i<LST.length;i++){const o=LST[i];if(!o.visible)continue;const bs=o.geometry.boundingSphere;if(!bs)continue;const e=o.matrixWorld.elements;
   const sc=Math.sqrt(Math.max(e[0]*e[0]+e[1]*e[1]+e[2]*e[2],e[4]*e[4]+e[5]*e[5]+e[6]*e[6],e[8]*e[8]+e[9]*e[9]+e[10]*e[10]));
   WP.copy(bs.center).applyMatrix4(o.matrixWorld);const dx=WP.x-cx,dy=WP.y+cy,dz=WP.z-cz,d=Math.sqrt(dx*dx+dy*dy+dz*dz);
-  if(d>1&&bs.radius*sc*2*foc/d<1){o.visible=false;HID.push(o)}}
+  if(d>1&&bs.radius*sc*2*foc/d<TH){o.visible=false;HID.push(o)}}
  // 인스턴스 묶음(건물·나무): 보이는 칸 중 가장 가까운 칸에서도 가장 큰 인스턴스가 1픽셀 미만이면 반사에서만 숨김
  const IL=window.PERF_INST&&PERF_INST.list;if(IL)for(const it of IL){const o=it.o;if(!o.visible||!o.count||!it.rmax)continue;let dm=1e12;
   for(let i=0;i<it.cl.length;i++){if(!it.vis[i])continue;const b=it.cl[i].b,dx=Math.max(b.min.x-cx,0,cx-b.max.x),dy=Math.max(b.min.y+cy,0,-cy-b.max.y),dz=Math.max(b.min.z-cz,0,cz-b.max.z),d=Math.sqrt(dx*dx+dy*dy+dz*dz);if(d<dm)dm=d}
-  if(dm>1&&it.rmax*2*foc/dm<1){o.visible=false;HID.push(o)}}
+  if(dm>1&&it.rmax*2*foc/dm<TH){o.visible=false;HID.push(o)}}
  return HID}
 // 카메라 시야 + 안개 끝 거리 안에 물 칸이 하나라도 있는지
 function seen(cam){if(!cells)return true;cam.updateMatrixWorld();M4.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);FR.setFromProjectionMatrix(M4);
