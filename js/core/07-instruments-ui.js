@@ -85,8 +85,9 @@ if(window.spotUpd)spotUpd();if(window.APLM){const k=.1+.9*Math.max(.5,Math.min(1
  const W=[];for(let i=0;i<2;i++){if(st.fire[i]>0)W.push('엔진'+(i+1)+' 화재');else if(st.edead[i]&&st.wing[i])W.push('엔진'+(i+1)+' 파손');else if(st.cut[i]&&st.wing[i]&&st.air)W.push('엔진'+(i+1)+' 정지')}
  if(!st.tail)W.push('꼬리 파괴');if(!st.wing[0])W.push('좌익 파괴');if(!st.wing[1])W.push('우익 파괴');if(st.stall)W.push('실속');if(kt>300)W.push('과속');if(st.flap&&kt>[0,230,200,180][st.flap])W.push('플랩 과속');
  if(st.fsys&&st.fuel<1800&&st.fuel>0)W.push('연료 부족');let crit=0;
- if(st.air&&!st.dead){const p=P.position,v=st.v,sink=-v.y,landing=st.gt&&sink<7;let hit=99;
-   for(let t=2;t<=16;t+=2){const x=p.x+v.x*t,z=p.z+v.z*t;if(landing&&rwAt(x,z,150))continue;if(p.y+v.y*t-H<Math.max(0,terrain(x,z))+10){hit=t;break}}
+ if(st.air&&!st.dead){const p=P.position,v=st.v,sink=-v.y,landing=st.gt&&sink<7;let hit=st.hitC===undefined?99:st.hitC;
+   // 전방 지형 예측(지형 8번 조회)은 4프레임에 한 번만 계산 — 경보는 약 1초 단위로 유지돼 체감 차이 없음
+   if(((st.hitF=(st.hitF||0)+1)&3)===1||st.hitC===undefined){hit=99;for(let t=2;t<=16;t+=2){const x=p.x+v.x*t,z=p.z+v.z*t;if(landing&&rwAt(x,z,150))continue;if(p.y+v.y*t-H<Math.max(0,terrain(x,z))+10){hit=t;break}}st.hitC=hit}
    const now=performance.now();
    if(sink>8&&agl/sink<10||hit<=6&&agl>15){st.puT=now+1000}else if(hit<=16&&agl>20){st.trT=now+1000}
    if(now<(st.puT||0)){W.unshift('PULL UP');crit=2}else if(now<(st.trT||0)){W.unshift('TERRAIN 전방 지형');crit=1}
