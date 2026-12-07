@@ -71,6 +71,7 @@ console.info('[TTS] voices',TTSV.en.slice(0,5).map(v=>v.name),'ko',TTSV.ko&&TTSV
     u.addEventListener('start',()=>{started=true});
     u.addEventListener('error',e=>{if(e&&(e.error==='canceled'||e.error==='interrupted'))return;if(!started)retry(e&&e.error)});
     setTimeout(()=>{if(!started&&!SS.speaking&&!SS.paused){try{SS.cancel()}catch(e){}retry('no start')}},2500)}}catch(e){}
+  if(window.__ttsTrack)window.__ttsTrack(u);
   // iOS: 사용자 입력 없이 시작한 발화는 'not-allowed' 로 거부될 수 있다 → 가장 최근 발화를 보관했다가 다음 터치/키 입력 때 읽는다.
   //      오류 종류는 화면에 한 번 알려 원인을 알 수 있게 한다.
   try{if(u&&!u.__rt&&u.text&&u.text.trim()&&!u.__ev){u.__ev=1;const t0=performance.now();u.addEventListener('error',e=>{const k=e&&e.error;if(k==='canceled'||k==='interrupted')return;
@@ -81,5 +82,13 @@ console.info('[TTS] voices',TTSV.en.slice(0,5).map(v=>v.name),'ko',TTSV.ko&&TTSV
   try{const H=(window.__ttsHold=window.__ttsHold||new Set());H.add(u);const rel=()=>{setTimeout(()=>H.delete(u),500)};u.addEventListener('end',rel);u.addEventListener('error',rel);setTimeout(()=>H.delete(u),60000)}catch(e){}
   const dt=IOS?120-(performance.now()-lastCancel):0;if(dt>5){setTimeout(()=>{try{sp0(u)}catch(e){}},dt);return}
   return sp0(u)};
- let lastCancel=0;const cn0=SS.cancel.bind(SS);SS.cancel=function(){lastCancel=performance.now();return cn0()}}
+ let lastCancel=0;const cn0=SS.cancel.bind(SS);SS.cancel=function(){lastCancel=performance.now();if(window.__ttsAct)window.__ttsAct.clear();return cn0()};
+ /* iOS: speechSynthesis.speaking 이 말이 끝난 뒤에도 true 로 남거나 'end' 이벤트가 안 오는 경우가 있다.
+    그러면 관제 큐(pump)가 "아직 말하는 중"으로 알고 영원히 기다려 아무 소리도 나지 않는다(오류도 없음).
+    → iOS 에서는 speaking/pending 을 직접 센 값으로 바꾸고, 끝 신호가 없으면 글자 수에 비례한 시간 뒤 강제로 끝낸다. */
+ if(IOS){const act=window.__ttsAct=new Set();
+  try{Object.defineProperty(SS,'speaking',{configurable:true,get(){return act.size>0}});Object.defineProperty(SS,'pending',{configurable:true,get(){return false}})}catch(e){}
+  window.__ttsTrack=u=>{if(!u||u.__tr||!u.text||!String(u.text).trim())return;u.__tr=1;act.add(u);let done=0,w=0;
+   const fin=()=>{if(done)return;done=1;act.delete(u);clearTimeout(w)};u.addEventListener('end',fin);u.addEventListener('error',fin);
+   w=setTimeout(()=>{if(done)return;fin();console.warn('[TTS] 끝 신호 없음 → 강제 종료');try{cn0()}catch(e){}const f=u.onend;u.onend=null;u.onerror=null;try{f&&f.call(u,new Event('end'))}catch(e){}},4000+String(u.text).length*140)}}}
 })();
