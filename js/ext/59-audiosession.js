@@ -6,13 +6,17 @@
 (function(){
 if(/[?&]noaudiosession/.test(location.search))return;
 let el=null,claimed=false;
+// 시스템 음성(speechSynthesis)이 말하는 동안에는 소리 없는 반복 재생을 건드리지 않는다.
+// iOS 는 음성이 시작되면 재생 중인 <audio> 를 멈추는데, 그때마다 바로 다시 재생하면 음성 엔진과 오디오 세션을 놓고 다퉈
+// 음성이 '시작만 하고 끝나지 않는' 상태로 멈추는 것을 진단 화면에서 확인했다(관제 음성이 영원히 안 나옴).
+const SPK=()=>{try{const d=Object.getOwnPropertyDescriptor(SpeechSynthesis.prototype,'speaking');return !!(d&&d.get.call(speechSynthesis))||performance.now()-(window.__ttsLast||-1e9)<3000}catch(e){return false}};
 function wav(){const sr=8000,n=sr,b=new DataView(new ArrayBuffer(44+n*2));const w=(o,s)=>{for(let i=0;i<s.length;i++)b.setUint8(o+i,s.charCodeAt(i))};
  w(0,'RIFF');b.setUint32(4,36+n*2,true);w(8,'WAVEfmt ');b.setUint32(16,16,true);b.setUint16(20,1,true);b.setUint16(22,1,true);b.setUint32(24,sr,true);b.setUint32(28,sr*2,true);b.setUint16(32,2,true);b.setUint16(34,16,true);w(36,'data');b.setUint32(40,n*2,true);
  for(let i=0;i<n;i++)b.setInt16(44+i*2,(i&1)?1:-1,true); // 진폭 1/32768: 들리지 않지만 '재생 중'으로 취급됨
  return URL.createObjectURL(new Blob([b],{type:'audio/wav'}))}
 function session(){try{if(navigator.audioSession&&navigator.audioSession.type!=='playback')navigator.audioSession.type='playback'}catch(e){}}
-function keep(){if(!el){try{el=new Audio(wav());el.loop=true;el.volume=1;el.setAttribute('playsinline','');el.preload='auto';el.addEventListener('pause',()=>{if(claimed&&!document.hidden)setTimeout(()=>{try{el.play()}catch(e){}},200)})}catch(e){return}}
- try{const p=el.play();if(p&&p.catch)p.catch(()=>{})}catch(e){}}
+function keep(){if(!el){try{el=new Audio(wav());el.loop=true;el.volume=1;el.setAttribute('playsinline','');el.preload='auto';el.addEventListener('pause',()=>{if(claimed&&!document.hidden)setTimeout(()=>{if(SPK())return;try{el.play()}catch(e){}},200)})}catch(e){return}}
+ if(SPK())return;try{const p=el.play();if(p&&p.catch)p.catch(()=>{})}catch(e){}}
 function media(){try{if('mediaSession' in navigator){navigator.mediaSession.metadata=new MediaMetadata({title:'FlightSim',artist:'FlightSim'});navigator.mediaSession.playbackState='playing'}}catch(e){}}
 function claim(){session();try{if(typeof snd!=='undefined'){snd.init();if(snd.c&&snd.c.state!=='running'){const p=snd.c.resume();if(p&&p.catch)p.catch(()=>{})}
   if(snd.c&&!snd.c.__ac){snd.c.__ac=1;snd.c.addEventListener('statechange',()=>{if(claimed&&snd.c.state!=='running')setTimeout(()=>{if(!document.hidden)claim()},150)})}}}catch(e){}
