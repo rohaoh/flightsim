@@ -61,6 +61,9 @@ console.info('[TTS] voices',TTSV.en.slice(0,5).map(v=>v.name),'ko',TTSV.ko&&TTSV
   try{if(typeof snd!=='undefined'&&snd.c&&snd.c.state==='suspended')snd.c.resume()}catch(e){}
   ['pointerdown','touchend','keydown','click'].forEach(t=>removeEventListener(t,unlock,true))};
  ['pointerdown','touchend','keydown','click'].forEach(t=>addEventListener(t,unlock,{capture:true,passive:true}));
+ // 거부됐던 발화를 다음 사용자 입력 때 다시 읽는다
+ ['pointerdown','touchend','keydown'].forEach(t=>addEventListener(t,()=>{const q=window.__ttsPend;if(!q)return;window.__ttsPend=null;if(performance.now()-q.t>20000)return;
+  try{const n=new SpeechSynthesisUtterance(q.text);n.lang='en-US';n.rate=q.rate;n.pitch=q.pitch;n.volume=1;n.__rt=1;SS.cancel();setTimeout(()=>{try{SS.speak(n)}catch(e){}},130)}catch(e){}},{capture:true,passive:true}));
  const sp0=SS.speak.bind(SS);
  SS.speak=function(u){
   try{if(u&&u.voice&&!u.__rt){let started=false;const retry=why=>{if(u.__rt)return;u.__rt=1;try{console.warn('[TTS] 음성 재생 실패, 기본 음성으로 재시도:',why,u.voice&&u.voice.name);
@@ -68,6 +71,11 @@ console.info('[TTS] voices',TTSV.en.slice(0,5).map(v=>v.name),'ko',TTSV.ko&&TTSV
     u.addEventListener('start',()=>{started=true});
     u.addEventListener('error',e=>{if(e&&(e.error==='canceled'||e.error==='interrupted'))return;if(!started)retry(e&&e.error)});
     setTimeout(()=>{if(!started&&!SS.speaking&&!SS.paused){try{SS.cancel()}catch(e){}retry('no start')}},2500)}}catch(e){}
+  // iOS: 사용자 입력 없이 시작한 발화는 'not-allowed' 로 거부될 수 있다 → 가장 최근 발화를 보관했다가 다음 터치/키 입력 때 읽는다.
+  //      오류 종류는 화면에 한 번 알려 원인을 알 수 있게 한다.
+  try{if(u&&!u.__rt&&u.text&&u.text.trim()&&!u.__ev){u.__ev=1;const t0=performance.now();u.addEventListener('error',e=>{const k=e&&e.error;if(k==='canceled'||k==='interrupted')return;
+    console.warn('[TTS] 발화 오류:',k);if(!window.__ttsErrShown){window.__ttsErrShown=1;try{toast('음성 재생 오류: '+(k||'알 수 없음'),'w')}catch(_){}}
+    if(k==='not-allowed'&&performance.now()-t0<20000){window.__ttsPend={text:u.text,rate:u.rate,pitch:u.pitch,t:performance.now()}}})}}catch(e){}
   // WebKit: (1) 발화 객체를 참조로 붙들지 않으면 도중에 가비지 수집돼 소리가 끊기거나 나오지 않는다
   //         (2) cancel() 직후의 speak() 는 조용히 버려진다 → cancel 뒤 120ms 안에 들어온 발화는 잠깐 미룬다
   try{const H=(window.__ttsHold=window.__ttsHold||new Set());H.add(u);const rel=()=>{setTimeout(()=>H.delete(u),500)};u.addEventListener('end',rel);u.addEventListener('error',rel);setTimeout(()=>H.delete(u),60000)}catch(e){}
