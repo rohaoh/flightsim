@@ -12,5 +12,8 @@ function nosig(g,w,h){g.save();g.shadowBlur=0;g.globalAlpha=1;g.fillStyle='#0305
 const dead=()=>typeof st!=='undefined'&&st&&st.dead;
 if(typeof drawPFD==='function'){const d0=drawPFD;window.drawPFD=drawPFD=function(){if(dead()){try{const c=document.getElementById('pfd'),g=c.getContext('2d');g.setTransform(3,0,0,3,0,0);nosig(g,440,210);return}catch(e){}}return d0.apply(this,arguments)}}
 if(typeof drawPFD3==='function'){const d3=drawPFD3;window.drawPFD3=drawPFD3=function(g){if(dead()){try{g.setTransform(2,0,0,2,0,0);nosig(g,660,315);return}catch(e){}}return d3.apply(this,arguments)}}
+// 파괴되면 Flight deck 숫자(SPEED, ALT, V/S, HDG, FUEL)를 ---로
+if(typeof hud==='function'){const h0=hud;window.hud=hud=function(){const r=h0.apply(this,arguments);
+ if(dead()){for(const id of['bSpd','bAlt','bVs','bHdg','bFu']){const e=document.getElementById(id);if(e){e.textContent='---';e.style.color='#5b6773'}}}return r}}
 window.NOSIGNAL={nosig};
 })();

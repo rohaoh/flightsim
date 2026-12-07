@@ -40,12 +40,14 @@ let nb=null;function squelch(vol){try{if(typeof snd==='undefined'||snd.mute||!sn
 
 /* ---- say 감싸기 ---- */
 const s0=say;let ka=0;
+// iOS/iPadOS(WebKit): 고른 개별 음성이 조용히 실패하는 경우가 있어(칙 소리만 나고 목소리 없음) 영어는 시스템 기본 음성(en-US)으로 읽는다
+const IOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 window.say=say=function(t,gap,pr,o){let x=t;const ko=HANGUL.test(String(t));
  if(!ko&&!/^\d+$/.test(String(t)))x=fix(t);
  if(ko&&TTSV.ko){o=Object.assign({},o||{},{voice:TTSV.ko,rate:(o&&o.rate)||1.02,pitch:1})}
  const atc=!!(o&&(o.voice!==undefined||o.onend));
  if(atc&&o&&o.onend){const e0=o.onend;o=Object.assign({},o,{onend:function(){squelch(.05);return e0.apply(this,arguments)}})}
- const r=s0(x,gap,pr,o);
+ let r;if(IOS&&!ko&&typeof VO!=='undefined'){const v0=VO.v;VO.v=null;try{o=Object.assign({},o||{});delete o.voice;r=s0(x,gap,pr,o)}finally{VO.v=v0}}else r=s0(x,gap,pr,o);
  if(r){if(atc)squelch(.07);clearInterval(ka);const v=(o&&o.voice)||(typeof VO!=='undefined'&&VO.v);if(v&&!v.localService)ka=setInterval(()=>{if(!SS.speaking){clearInterval(ka);return}SS.pause();SS.resume()},9000)}
  return r};
 console.info('[TTS] voices',TTSV.en.slice(0,5).map(v=>v.name),'ko',TTSV.ko&&TTSV.ko.name);
