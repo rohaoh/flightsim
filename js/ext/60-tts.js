@@ -48,7 +48,7 @@ window.say=say=function(t,gap,pr,o){let x=t;const ko=HANGUL.test(String(t));
  const atc=!!(o&&(o.voice!==undefined||o.onend));
  if(atc&&o&&o.onend){const e0=o.onend;o=Object.assign({},o,{onend:function(){squelch(.05);return e0.apply(this,arguments)}})}
  let r;if(IOS&&!ko&&typeof VO!=='undefined'){const v0=VO.v;VO.v=null;try{o=Object.assign({},o||{});delete o.voice;r=s0(x,gap,pr,o)}finally{VO.v=v0}}else r=s0(x,gap,pr,o);
- if(r){if(atc)squelch(.07);clearInterval(ka);const v=(o&&o.voice)||(typeof VO!=='undefined'&&VO.v);if(v&&!v.localService)ka=setInterval(()=>{if(!SS.speaking){clearInterval(ka);return}SS.pause();SS.resume()},9000)}
+ if(r){if(atc)squelch(.07);clearInterval(ka);const v=(o&&o.voice)||(typeof VO!=='undefined'&&VO.v);if(!IOS&&v&&!v.localService)ka=setInterval(()=>{if(!SS.speaking){clearInterval(ka);return}SS.pause();SS.resume()},9000)}
  return r};
 console.info('[TTS] voices',TTSV.en.slice(0,5).map(v=>v.name),'ko',TTSV.ko&&TTSV.ko.name);
 
@@ -68,5 +68,10 @@ console.info('[TTS] voices',TTSV.en.slice(0,5).map(v=>v.name),'ko',TTSV.ko&&TTSV
     u.addEventListener('start',()=>{started=true});
     u.addEventListener('error',e=>{if(e&&(e.error==='canceled'||e.error==='interrupted'))return;if(!started)retry(e&&e.error)});
     setTimeout(()=>{if(!started&&!SS.speaking&&!SS.paused){try{SS.cancel()}catch(e){}retry('no start')}},2500)}}catch(e){}
-  return sp0(u)}}
+  // WebKit: (1) 발화 객체를 참조로 붙들지 않으면 도중에 가비지 수집돼 소리가 끊기거나 나오지 않는다
+  //         (2) cancel() 직후의 speak() 는 조용히 버려진다 → cancel 뒤 120ms 안에 들어온 발화는 잠깐 미룬다
+  try{const H=(window.__ttsHold=window.__ttsHold||new Set());H.add(u);const rel=()=>{setTimeout(()=>H.delete(u),500)};u.addEventListener('end',rel);u.addEventListener('error',rel);setTimeout(()=>H.delete(u),60000)}catch(e){}
+  const dt=IOS?120-(performance.now()-lastCancel):0;if(dt>5){setTimeout(()=>{try{sp0(u)}catch(e){}},dt);return}
+  return sp0(u)};
+ let lastCancel=0;const cn0=SS.cancel.bind(SS);SS.cancel=function(){lastCancel=performance.now();return cn0()}}
 })();

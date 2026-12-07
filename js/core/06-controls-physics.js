@@ -440,13 +440,13 @@ function step(dt){
   if(st.air){
    const sMax=down?LAND.sinkDown:LAND.sinkBelly,oS=down?LAND.offSink:LAND.offSinkBelly,oV=down?LAND.offSpd:LAND.offSpdBelly;
    if(sink>sMax||bk>LAND.bank||a1.pi<LAND.nose||(!onRw&&(sink>oS||spd>oV))){
-    return crash(sink>sMax?'착지 충격 과다 (하강률 '+Math.round(sink*196.85)+'fpm)':bk>LAND.bank?'기울어진 채 착지':a1.pi<LAND.nose?'기수부터 접지':spd>oV+10?'지형(산)에 고속 충돌':'활주로 밖 착륙')}
+    return crash(sink>sMax?'착지 충격 과다 (하강률 '+Math.round(sink*196.85)+'fpm)':bk>LAND.bank?'기울어진 채 착지':a1.pi<LAND.nose?'기수부터 접지':spd>oV+10?'지형(산)에 고속 충돌':'비상착륙 실패 (충격 과다)')}
    if(ap.on&&ap.appr){st.roll=1;st.brake=st.rev=1;st.spl=3;st.thr=.5}
    for(const w of st.sus)w.v+=sink*.8;st.gv-=sink*4;tireSmoke(8+(sink*3|0),Math.min(2.2,.7+sink*.18));
    st.air=false;bnc=sink>1.8&&!st.spl?Math.min(sink*.2,1.1):0;ap.on=ap.appr=0;ap.navArm=0;st.sink=sink;snd.touch(sink/10);em(new V3(p.x,gy-H+.6,p.z),rv(6).add(new V3(0,4,0)),1.5,rnd(8,14),0);
    const emg=st.cut[0]||st.cut[1]||!st.tail||!st.wing[0]||!st.wing[1],perfect=sink<=3.2&&bk<=6&&onRw&&Math.abs(p.x-rwy.x)<rwy.w*.3;
-   const ti=onRw?(emg?(perfect?'기적의 비상 착륙 성공!':'착륙 성공'):perfect?'완벽한 착륙!':sink>3.5?'거친 착륙':'착륙 성공'):'불시착 성공';
-   const lf=apD(apIx(p.x,p.z)).fee;if(onRw&&!CFG.free&&st.pax){MONEY-=lf;LED.fee+=lf;sv()}st.landed={t:ti,d:(onRw?rwy.name+'에 접지했다. '+(!CFG.free&&st.pax?'착륙료 -$'+lf.toLocaleString()+'. ':''):'활주로 밖에 착지했다. ')+(emg?'손상된 기체를 끝까지 제어해 냈다. ':'')+(down?'':'(동체 착륙) '),tone:perfect?'g':'y',shown:0};
+   const ti=onRw?(emg?(perfect?'기적의 비상 착륙 성공!':'착륙 성공'):perfect?'완벽한 착륙!':sink>3.5?'거친 착륙':'착륙 성공'):'비상착륙 성공';
+   const lf=apD(apIx(p.x,p.z)).fee;if(onRw&&!CFG.free&&st.pax){MONEY-=lf;LED.fee+=lf;sv()}st.landed={t:ti,d:(onRw?rwy.name+'에 접지했다. '+(!CFG.free&&st.pax?'착륙료 -$'+lf.toLocaleString()+'. ':''):'활주로 밖에 비상착륙했다. ')+(emg?'손상된 기체를 끝까지 제어해 냈다. ':'')+(down?'':'(동체 착륙) '),tone:perfect?'g':'y',shown:0};
    toast(ti+' · 하강률 '+Math.round(sink*196.85)+'fpm — B로 브레이크',perfect?'g':'w')}
   p.y=gy;if(v.y<0)v.y=bnc;
   const fh=Vh.set(f.x,0,f.z).normalize(),vF=v.x*fh.x+v.z*fh.z,txl=(!onRw&&pvAt(p.x,p.z))?txLim(p):0,sx=v.x-fh.x*vF,sz=v.z-fh.z*vF,vh0=Math.hypot(v.x,v.z),idleT=(th[0]+th[1])<.06,rest=idleT&&vh0<2.5,stl=idleT&&vh0<.35,kk=Math.exp(-dt*(rest?20:down?8:1.5)),dec=(.025*G+(txl&&vF>txl?(vF-txl)*1.2+.5:0)+(st.brake?.45*G:0)+(down?0:.5*G)+(onRw||pvAt(p.x,p.z)?0:.08*G)+(rest?.3*G:0))*dt,nf=vF>0?Math.max(0,vF-dec):Math.min(0,vF+dec);

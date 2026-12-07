@@ -573,7 +573,7 @@ let btn=null;
 {const st_=document.createElement('style');const svg=`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='#000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M7 4v9a2 2 0 002 2h7l2 5M7 13h8M9 4h0M16 15v-3a1 1 0 00-1-1H9'/></svg>`;
  st_.textContent=`[data-ic="seat"]{--m:url("data:image/svg+xml,${encodeURIComponent(svg)}")}`;document.head.appendChild(st_);
  const tb=document.getElementById('tb');if(tb){btn=document.createElement('button');btn.id='tbcab';btn.title='객실 시점 (창가석 → 통로 → 끔)';btn.textContent='객실';btn.dataset.ic='seat';
-  btn.onclick=()=>{if(window.GW&&GW.on)GW.set(0);setOn(CV.seat===2&&walkAllowed()?3:CV.seat>=2?0:CV.seat+1)};const ref=document.getElementById('tbzi');tb.insertBefore(btn,ref||null)}}
+  btn.onclick=()=>{if(window.GW&&GW.on)GW.set(0);if(typeof fc!=='undefined'&&fc&&typeof fcT==='function'&&CV.seat===0)fcT();setOn(CV.seat===2&&walkAllowed()?3:CV.seat>=2?0:CV.seat+1)};const ref=document.getElementById('tbzi');tb.insertBefore(btn,ref||null)}}
 // 기체가 다시 만들어지면 다음 진입 때 새로 만든다
 const _b=window.build;window.build=build=function(){const r=_b.apply(this,arguments);if(CV.on)setOn(0);CV.G=null;PAXG=PAXG;return r};
 /* ===== 오토파일럿 중 객실 걷기(서서 돌아다니기) =====
