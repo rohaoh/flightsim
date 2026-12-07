@@ -75,6 +75,7 @@ console.info('[TTS] voices',TTSV.en.slice(0,5).map(v=>v.name),'ko',TTSV.ko&&TTSV
     u.addEventListener('start',()=>{started=true});
     u.addEventListener('error',e=>{if(e&&(e.error==='canceled'||e.error==='interrupted'))return;if(!started)retry(e&&e.error)});
     setTimeout(()=>{if(!started&&!SS.speaking&&!SS.paused){try{SS.cancel()}catch(e){}retry('no start')}},2500)}}catch(e){}
+  window.__ttsLast=performance.now();
   if(window.__ttsTrack)window.__ttsTrack(u);
   try{if(SS.paused)SS.resume()}catch(e){}
   if(IOS&&u&&!u.__un&&u.text&&u.text.trim().length>1&&!u.__ns){u.__ns=1;let st_=0;u.addEventListener('start',()=>{st_=1;window.__ttsOk=true});
