@@ -101,4 +101,18 @@ console.info('[TTS] voices',TTSV.en.slice(0,5).map(v=>v.name),'ko',TTSV.ko&&TTSV
   window.__ttsTrack=u=>{if(!u||u.__tr||u.__un||!u.text||!String(u.text).trim())return;u.__tr=1;act.add(u);let done=0,w=0;
    const fin=()=>{if(done)return;done=1;act.delete(u);clearTimeout(w)};u.addEventListener('end',fin);u.addEventListener('error',fin);
    w=setTimeout(()=>{if(done)return;fin();console.warn('[TTS] 끝 신호 없음 → 강제 종료');try{cn0()}catch(e){}const f=u.onend;u.onend=null;u.onerror=null;try{f&&f.call(u,new Event('end'))}catch(e){}},4000+String(u.text).length*140)}}}
+
+/* ---- iOS: 관제 응답을 '터치 안에서' 바로 만들고 말하기 ----
+   iOS 는 터치/클릭/키 입력 처리 도중에 부른 speak() 만 소리를 낸다. 관제 응답은 원래 0.9~1.6초 타이머(ATCManager.later) 뒤에 만들어져
+   타이머 안에서 speak() 가 불려 소리가 막힌다. → 사용자가 전송한 그 입력 안에서는 지연 없이 응답을 바로 만들어(= speak 도 입력 안에서 호출)
+   응답 지연은 음량 0 의 짧은 '채움 발화'를 먼저 큐에 넣어 흉내 낸다(엔진이 채움을 읽는 동안이 지연처럼 들리고, 이어서 진짜 문장이 나온다).
+   맥/윈도우 등 다른 환경은 원래 방식 그대로. 입력 밖(관제가 먼저 부르는 교신 등)에서 불린 later() 도 원래 방식. */
+if(IOS&&window.ATCManager&&typeof ATCManager.later==='function'){
+ let gest=false;const mark=()=>{gest=true;setTimeout(()=>{gest=false},0)};
+ ['click','touchend','keydown'].forEach(t=>addEventListener(t,mark,{capture:true,passive:true}));
+ const l0=ATCManager.later;
+ ATCManager.later=function(f){
+  if(!gest)return l0.apply(this,arguments);
+  try{const n=2+(Math.random()<.5?0:1),u=new SpeechSynthesisUtterance(Array(n).fill('ready').join('. ')+'.');u.volume=0;u.rate=1;u.lang='en-US';u.__un=1;SS.speak(u)}catch(e){}
+  clearTimeout(this._pend);try{f()}catch(e){console.error(e)}}}
 })();
