@@ -56,12 +56,15 @@ console.info('[TTS] voices',TTSV.en.slice(0,5).map(v=>v.name),'ko',TTSV.ko&&TTSV
    1) WebKit 은 첫 speak() 가 사용자 터치/키 입력 안에서 호출돼야 이후 음성이 나온다. 관제 응답은 타이머로 늦게 나오므로
       첫 입력 때 음량 0 짜리 발화를 한 번 해서 음성 재생을 풀어 둔다(소리 없음).
    2) 고른 음성이 기기에 내려받아지지 않았거나 깨져 있으면 조용히 실패한다 → 시작/오류를 감시해, 안 나오면 기본 음성으로 한 번 다시 읽는다. */
-{let unlocked=false;
- const unlock=()=>{if(unlocked)return;unlocked=true;try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;u.rate=2;SS.speak(u)}catch(e){}
-  try{if(typeof snd!=='undefined'&&snd.c&&snd.c.state==='suspended')snd.c.resume()}catch(e){}
-  ['pointerdown','touchend','keydown','click'].forEach(t=>removeEventListener(t,unlock,true))};
+{let lastU=0;window.__ttsOk=false;
+ // WebKit(iOS)는 사용자 터치/키 입력 안에서 호출된 speak() 만 소리를 낸다(타이머로 늦게 부르면 오류도 없이 조용함).
+ // 공백·음량 0 발화는 엔진이 건너뛸 수 있어 풀리지 않으므로, 실제 글자 + 아주 작은 음량으로 풀고,
+ // 진짜 발화가 한 번 시작할 때까지는 입력이 있을 때마다(최대 1.5초 간격) 다시 푼다.
+ const unlock=()=>{if(window.__ttsOk)return;const n=performance.now();if(n-lastU<1500)return;lastU=n;
+  try{if(SS.paused)SS.resume()}catch(e){}
+  try{const u=new SpeechSynthesisUtterance('a');u.volume=.01;u.rate=2;u.lang='en-US';u.__un=1;SS.speak(u)}catch(e){}
+  try{if(typeof snd!=='undefined'&&snd.c&&snd.c.state==='suspended')snd.c.resume()}catch(e){}};
  ['pointerdown','touchend','keydown','click'].forEach(t=>addEventListener(t,unlock,{capture:true,passive:true}));
- // 거부됐던 발화를 다음 사용자 입력 때 다시 읽는다
  ['pointerdown','touchend','keydown'].forEach(t=>addEventListener(t,()=>{const q=window.__ttsPend;if(!q)return;window.__ttsPend=null;if(performance.now()-q.t>20000)return;
   try{const n=new SpeechSynthesisUtterance(q.text);n.lang='en-US';n.rate=q.rate;n.pitch=q.pitch;n.volume=1;n.__rt=1;SS.cancel();setTimeout(()=>{try{SS.speak(n)}catch(e){}},130)}catch(e){}},{capture:true,passive:true}));
  const sp0=SS.speak.bind(SS);
@@ -71,6 +74,13 @@ console.info('[TTS] voices',TTSV.en.slice(0,5).map(v=>v.name),'ko',TTSV.ko&&TTSV
     u.addEventListener('start',()=>{started=true});
     u.addEventListener('error',e=>{if(e&&(e.error==='canceled'||e.error==='interrupted'))return;if(!started)retry(e&&e.error)});
     setTimeout(()=>{if(!started&&!SS.speaking&&!SS.paused){try{SS.cancel()}catch(e){}retry('no start')}},2500)}}catch(e){}
+  if(window.__ttsTrack)window.__ttsTrack(u);
+  try{if(SS.paused)SS.resume()}catch(e){}
+  if(IOS&&u&&!u.__un&&u.text&&u.text.trim().length>1&&!u.__ns){u.__ns=1;let st_=0;u.addEventListener('start',()=>{st_=1;window.__ttsOk=true});
+   // 4초 안에 시작하지 않으면 조용히 버려진 것 → 끝난 것으로 처리해 관제 큐를 계속 진행하고, 다음 터치 때 다시 읽는다
+   setTimeout(()=>{if(st_||u.__tr===2)return;u.__tr=2;window.__ttsOk=false;window.__ttsPend={text:u.text,rate:u.rate,pitch:u.pitch,t:performance.now()};
+    if(!window.__ttsHint){window.__ttsHint=1;try{toast('음성이 막혀 있어요 — 화면을 한 번 터치하면 재생돼요','w')}catch(e){}}
+    try{cn0()}catch(e){}const f=u.onend;u.onend=null;u.onerror=null;try{f&&f.call(u,new Event('end'))}catch(e){}},4000)}
   // iOS: 사용자 입력 없이 시작한 발화는 'not-allowed' 로 거부될 수 있다 → 가장 최근 발화를 보관했다가 다음 터치/키 입력 때 읽는다.
   //      오류 종류는 화면에 한 번 알려 원인을 알 수 있게 한다.
   try{if(u&&!u.__rt&&u.text&&u.text.trim()&&!u.__ev){u.__ev=1;const t0=performance.now();u.addEventListener('error',e=>{const k=e&&e.error;if(k==='canceled'||k==='interrupted')return;
@@ -81,5 +91,13 @@ console.info('[TTS] voices',TTSV.en.slice(0,5).map(v=>v.name),'ko',TTSV.ko&&TTSV
   try{const H=(window.__ttsHold=window.__ttsHold||new Set());H.add(u);const rel=()=>{setTimeout(()=>H.delete(u),500)};u.addEventListener('end',rel);u.addEventListener('error',rel);setTimeout(()=>H.delete(u),60000)}catch(e){}
   const dt=IOS?120-(performance.now()-lastCancel):0;if(dt>5){setTimeout(()=>{try{sp0(u)}catch(e){}},dt);return}
   return sp0(u)};
- let lastCancel=0;const cn0=SS.cancel.bind(SS);SS.cancel=function(){lastCancel=performance.now();return cn0()}}
+ let lastCancel=0;const cn0=SS.cancel.bind(SS);SS.cancel=function(){lastCancel=performance.now();if(window.__ttsAct)window.__ttsAct.clear();return cn0()};
+ /* iOS: speechSynthesis.speaking 이 말이 끝난 뒤에도 true 로 남거나 'end' 이벤트가 안 오는 경우가 있다.
+    그러면 관제 큐(pump)가 "아직 말하는 중"으로 알고 영원히 기다려 아무 소리도 나지 않는다(오류도 없음).
+    → iOS 에서는 speaking/pending 을 직접 센 값으로 바꾸고, 끝 신호가 없으면 글자 수에 비례한 시간 뒤 강제로 끝낸다. */
+ if(IOS){const act=window.__ttsAct=new Set();
+  try{Object.defineProperty(SS,'speaking',{configurable:true,get(){return act.size>0}});Object.defineProperty(SS,'pending',{configurable:true,get(){return false}})}catch(e){}
+  window.__ttsTrack=u=>{if(!u||u.__tr||u.__un||!u.text||!String(u.text).trim())return;u.__tr=1;act.add(u);let done=0,w=0;
+   const fin=()=>{if(done)return;done=1;act.delete(u);clearTimeout(w)};u.addEventListener('end',fin);u.addEventListener('error',fin);
+   w=setTimeout(()=>{if(done)return;fin();console.warn('[TTS] 끝 신호 없음 → 강제 종료');try{cn0()}catch(e){}const f=u.onend;u.onend=null;u.onerror=null;try{f&&f.call(u,new Event('end'))}catch(e){}},4000+String(u.text).length*140)}}}
 })();
