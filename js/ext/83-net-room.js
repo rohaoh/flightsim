@@ -84,7 +84,7 @@ function render(){
  else if(NET.mode==='guest'&&(view==='ans'||s==='wait'||s==='offer')){h+='<p>방장에게 아래 응답 코드를 보여 주세요. 방장이 카메라로 QR을 찍으면 코드가 텍스트로 나와요. 복사해서 방장 화면에 붙여 넣으면 연결돼요.</p>'+(acode?'<div class="qr">'+qrSvg(acode)+'</div>':'')+'<textarea id="nCode" readonly>'+esc(acode||'만드는 중…')+'</textarea><div class="row"><button id="nCopy">코드 복사</button><button id="nShare">공유</button></div>'+diagBox()+nameRow()+'<div class="row"><button id="nBack">처음으로</button></div>'}
  else if(view==='join'){h+='<p>방장 화면의 QR을 카메라로 스캔하거나, 받은 연결 코드를 붙여 넣으세요.</p>'+nameRow()+'<textarea id="nIn" placeholder="연결 코드"></textarea><div class="row"><button id="nScan">카메라로 QR 스캔</button></div><div class="row"><button id="nPasteI">붙여넣기</button><button id="nJoinGo">참가</button></div><div class="row"><button id="nBack">뒤로</button></div>'}
  else if(view==='match'){h+='<p>방장과 맵 또는 기종이 달라요. 같은 설정으로 다시 열고 자동으로 이어 갈게요.</p><div class="row"><button id="nReopen">맞춰서 다시 열기</button><button id="nBack">뒤로</button></div>'}
- else{h+='<p>서버 없이 같은 Wi-Fi의 기기끼리 한 기체를 함께 타요(방장 1명 + 참가자 최대 '+NET.max+'명). 기종·제조사는 상관없어요. QR을 한 번씩 주고받아 연결해요. 시작 화면에서도 방을 만들 수 있어요.</p>'+nameRow()+'<div class="row"><button id="nHost">방 만들기 (기장)</button><button id="nJoin">참가하기 (승객)</button></div><div class="row"><button id="nX">닫기</button></div>'}
+ else{h+='<p>서버 없이 같은 Wi-Fi의 기기끼리 한 기체를 함께 타요(방장 1명 + 참가자 최대 '+NET.max+'명, 권장은 방장 포함 4명). 기종·제조사는 상관없어요. QR을 한 번씩 주고받아 연결해요. 시작 화면에서도 방을 만들 수 있어요.</p>'+nameRow()+'<div class="row"><button id="nHost">방 만들기 (기장)</button><button id="nJoin">참가하기 (승객)</button></div><div class="row"><button id="nX">닫기</button></div>'}
  h+='<div class="msg'+(ok?' ok':'')+'" id="nMsg">'+esc(msg||ok||'')+'</div>';pn.innerHTML=h;bind()}
 async function invite(id){msg=ok='';inv={id:0,code:''};render();try{inv.code=id?await NET.reoffer(id):await NET.addPeer();inv.id=id||[...NET.peers.values()].filter(p=>p.code===inv.code).map(p=>p.id)[0]||0}catch(e){msg=e.message}render()}
 async function answerWith(t){msg=ok='';try{await NET.acceptAnswer(t);ok='연결 중…'}catch(e){msg=e.message}render()}
@@ -92,7 +92,7 @@ function bind(){const on=(id,f)=>{const b=$(id);if(b)b.onclick=f};
  on('nX',close);on('nBack',()=>{NET.close();view='home';acode='';inv={id:0,code:''};msg=ok='';render()});
  on('nDis',()=>{NET.close();view='home';acode='';inv={id:0,code:''};msg=ok='';render()});
  on('nHost',async()=>{view='home';msg=ok='';inv={id:0,code:''};render();try{inv.code=await NET.createRoom(meta());inv.id=1}catch(e){msg='방을 만들지 못했어요: '+e.message}render()});
- on('nAdd',()=>invite(0));
+ on('nAdd',()=>{const n=[...NET.peers.values()].filter(p=>p.state==='open'||p.state==='wait').length;if(n>=3&&!confirm('방장 포함 4명을 넘기면 방장 기기에 부담이 커져요. 방장 기기가 아주 고사양이 아니면 4명까지를 권장해요. 계속할까요?'))return;invite(0)});
  on('nJoin',()=>{view='join';msg=ok='';render()});
  on('nCopy',async()=>{const c=NET.mode==='host'?inv.code:acode;ok=(await copy(c))?'복사했어요':'';msg=ok?'':'길게 눌러 직접 복사해 주세요';render()});
  on('nShare',()=>{const c=NET.mode==='host'?inv.code:acode;if(navigator.share)navigator.share({text:c}).catch(()=>{});else{msg='이 브라우저는 공유를 지원하지 않아요 — 복사를 눌러 주세요';render()}});
