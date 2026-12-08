@@ -39,7 +39,7 @@ step=function(dt){
  const a1g=cl((m*G*Math.cos(cl(bk,-1.2,1.2))/Math.max(qd*WA,1)-c0)/5,-.08,.24);
  const cp=cl(ctl.p+st.trim,-1,1),aT=cp>=0?a1g+cp*(.335-a1g):a1g+cp*(a1g+.14);
  const kA=2.4*cl(st.ias/75,.12,1)*(st.tail?1:.25);
- let q=pathQ+(aT-al)*kA;q=cl(q,-.32,.32);
+ let q=pathQ+(aT-al)*kA+(PH.bS||0)+(PH.bM||0);q=cl(q,-.32,.32);
  if(!st.tail)q+=-.05+Math.sin(performance.now()/700)*.04;
  const rs=ap.on?.75:PH.rollK;
  P.quaternion.copy(q0).multiply(dq.setFromEuler(EY.set(q*dt,Eu.y,Eu.z*rs,'XYZ'))).normalize();
