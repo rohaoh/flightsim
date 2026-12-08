@@ -40,7 +40,7 @@ try{const c=document.createElement('canvas');if(!c.getContext('webgl2'))window.s
 
 // 자리표시자 스크립트를 순서대로 실행
 // 캐시 무효화: 배포 때마다 BUILD 를 올리면 브라우저/CDN 이 옛 스크립트를 쓰지 않음(로컬 개발은 매번 새로)
-const BUILD='2026-12-07k',VER=/^(localhost|127\.0\.0\.1)$/.test(location.hostname)?Date.now():BUILD;
+const BUILD='2026-12-07l',VER=/^(localhost|127\.0\.0\.1)$/.test(location.hostname)?Date.now():BUILD;
 const list=[...document.querySelectorAll('script[type="text/x-later"]')];
 // 네트워크 순간 오류(모바일 데이터·와이파이 전환·CDN 일시 오류) 대비: 실패하면 잠시 뒤 최대 3번 다시 받음
 const loadOne=(src,n)=>new Promise((res)=>{const s=document.createElement('script');s.src=src+'?v='+VER+(n?'&r='+n:'');s.async=false;s.onload=()=>res(s);s.onerror=()=>{s.remove();res(null)};document.head.appendChild(s)});
