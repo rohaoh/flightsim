@@ -235,11 +235,27 @@ function ifeBuild(G,seats,rows,yF){const X=ifeTex(),h1=i=>{const x=Math.sin(i*91
  const IM=(g,m,list)=>{if(!list.length)return;const im=new THREE.InstancedMesh(g,m,list.length);list.forEach((q,j)=>im.setMatrixAt(j,place(q)));im.frustumCulled=false;G.add(im);return im};
  // 화면
  const gS=new THREE.PlaneGeometry(.2,.14);gS.translate(0,0,.0012);gS.rotateX(.2);
- for(const k of['map','menu','wel','off'])IM(gS,new THREE.MeshBasicMaterial({map:X[k],toneMapped:true,fog:false}),seats.filter((q,i)=>kind[i]===k));
+ // 화면은 종류별 InstancedMesh(용량=좌석 수). 누르면 좌석마다 종류·밝기를 바꾸고 인스턴스를 다시 배치한다(CV.ifeTap).
+ const KS=['map','menu','wel','off'],bright=new Float32Array(seats.length).fill(1),cc=new THREE.Color(),scr={};
+ const apply=()=>{for(const k of KS){const im=scr[k],idx=[];seats.forEach((q,i)=>{if(kind[i]===k)idx.push(i)});im.count=idx.length;
+   idx.forEach((si,j)=>{im.setMatrixAt(j,place(seats[si]));im.setColorAt(j,cc.setScalar(bright[si]))});
+   im.instanceMatrix.needsUpdate=true;if(im.instanceColor)im.instanceColor.needsUpdate=true;im.userData.idx=idx;im.boundingSphere=null}
+  CV.ife&&(CV.ife.kinds=kind.reduce((a,k)=>(a[k]=(a[k]||0)+1,a),{}))};
+ for(const k of KS){const im=new THREE.InstancedMesh(gS,new THREE.MeshBasicMaterial({map:X[k],toneMapped:true,fog:false}),seats.length);im.frustumCulled=false;G.add(im);scr[k]=im}
  // 앞판 + 뒤 두께
- const gF=new THREE.PlaneGeometry(.224,.19);gF.translate(0,-.019,0);gF.rotateX(.2);IM(gF,cabMat({map:X.face,roughness:.3,metalness:.1}),seats);
+ const gF=new THREE.PlaneGeometry(.224,.19);gF.translate(0,-.019,0);gF.rotateX(.2);const faceIM=IM(gF,cabMat({map:X.face,roughness:.3,metalness:.1}),seats);
  const gB=rb(.226,.192,.03,.014);gB.translate(0,-.019,-.0155);gB.rotateX(.2);IM(gB,cabMat({color:0x141619,roughness:.35,metalness:.15}),seats);
- CV.ife={n:seats.length,kinds:kind.reduce((a,k)=>(a[k]=(a[k]||0)+1,a),{})}}
+ CV.ife={n:seats.length,kinds:{},scr,faceIM,kind,bright,apply};apply();
+ // 화면/단자부를 눌렀을 때: 화면=다음 화면(꺼짐→환영→영화 메뉴→지도→꺼짐), 아래 턱의 −/+=밝기, 턱의 왼쪽=전원
+ const NEXT={off:'wel',wel:'menu',menu:'map',map:'off'},NM={off:'꺼짐',wel:'환영 화면',menu:'영화 메뉴',map:'비행 지도'};
+ CV.ifeTap=(hit)=>{const o=hit.object;
+  if(o===faceIM){const si=hit.instanceId,u=hit.uv;if(si==null||!u||u.y>.2)return false;
+   if(u.x>.5&&u.x<.63){bright[si]=Math.max(.2,bright[si]-.2);apply();try{toast('화면 밝기 '+Math.round(bright[si]*100)+'%')}catch(e){}return true}
+   if(u.x>=.63&&u.x<.76){bright[si]=Math.min(1,bright[si]+.2);apply();try{toast('화면 밝기 '+Math.round(bright[si]*100)+'%')}catch(e){}return true}
+   if(u.x<.45){kind[si]=kind[si]==='off'?'wel':'off';apply();try{toast('화면 '+(kind[si]==='off'?'끔':'켬'))}catch(e){}return true}
+   return false}
+  for(const k of KS)if(scr[k]===o){const si=o.userData.idx&&o.userData.idx[hit.instanceId];if(si==null)return false;kind[si]=NEXT[kind[si]];apply();try{toast('화면: '+NM[kind[si]])}catch(e){}return true}
+  return false}}
 /* ---------- 편의시설: 화장실(실내 포함)·갤리(카트·오븐·커피메이커)·화장실 안내등 ----------
  - 앞쪽: 왼쪽 화장실 + 오른쪽 갤리, 뒤쪽: 양쪽 화장실 + 가운데 갤리. 동체 곡면을 따라 깎은 칸막이 상자.
  - 화장실 문은 가운데(통로) 쪽 벽에 있음. 사용 중(문 닫힘·빨간 OCCUPIED) / 비어 있음(접이문 열림·안이 보임·초록 VACANT).
@@ -564,10 +580,14 @@ window.camU=camU=function(dt){
  E.set(sc.pit+CV.lp,sc.yaw+CV.ly,0,'YXZ');C.quaternion.copy(P.quaternion).multiply(Q.setFromEuler(E));
  const asp=innerWidth/innerHeight;camProj(asp<1.2?82:68,.05)};
 /* 끌어서 둘러보기(객실 시점에서만; 비행 조종 드래그 대신) */
-{let d=null;const cvs=(typeof cv!=='undefined'&&cv)||R.domElement;
- cvs.addEventListener('pointerdown',e=>{if(!CV.on)return;d={x:e.clientX,y:e.clientY};e.stopImmediatePropagation()},true);
+{let d=null,tp=null;const cvs=(typeof cv!=='undefined'&&cv)||R.domElement,rc=new THREE.Raycaster(),nd=new THREE.Vector2();rc.far=4;
+ // 짧게 눌렀을 때(끌지 않음) 좌석 화면 조작
+ const tap=(x,y)=>{if(!CV.ife||!CV.ifeTap)return;const r=cvs.getBoundingClientRect();nd.set((x-r.left)/r.width*2-1,-((y-r.top)/r.height*2-1));
+  try{C.updateMatrixWorld(true);CV.G.updateMatrixWorld(true);rc.setFromCamera(nd,C);const objs=[CV.ife.faceIM,...Object.values(CV.ife.scr)].filter(Boolean),hits=rc.intersectObjects(objs,false);
+   for(const h of hits)if(CV.ifeTap(h))return}catch(e){console.warn('[cabin] 화면 누르기 실패',e)}};
+ cvs.addEventListener('pointerdown',e=>{if(!CV.on)return;d={x:e.clientX,y:e.clientY};tp={x:e.clientX,y:e.clientY,t:performance.now()};e.stopImmediatePropagation()},true);
  addEventListener('pointermove',e=>{if(!CV.on||!d)return;CV.ly=CV.seat===3?CV.ly-(e.clientX-d.x)*.004:Math.max(-2.6,Math.min(2.6,CV.ly-(e.clientX-d.x)*.004));CV.lp=Math.max(-1,Math.min(.9,CV.lp-(e.clientY-d.y)*.004));d={x:e.clientX,y:e.clientY};e.stopImmediatePropagation()},true);
- addEventListener('pointerup',()=>{d=null},true)}
+ addEventListener('pointerup',e=>{if(tp&&CV.on&&performance.now()-tp.t<450&&Math.hypot(e.clientX-tp.x,e.clientY-tp.y)<8)tap(e.clientX,e.clientY);tp=null;d=null},true)}
 /* 툴바 버튼 */
 let btn=null;
 {const st_=document.createElement('style');const svg=`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='#000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M7 4v9a2 2 0 002 2h7l2 5M7 13h8M9 4h0M16 15v-3a1 1 0 00-1-1H9'/></svg>`;
