@@ -12,7 +12,7 @@
  `?nonet` 로 끈다. */
 (function(){'use strict';
 if(/[?&]nonet/.test(location.search)||typeof RTCPeerConnection==='undefined'){window.NET={ok:0};return}
-const NET=window.NET={ok:1,mode:null,state:'idle',peers:new Map(),mesh:new Map(),id:0,room:'',meta:null,h:{},max:3,vol:1,mic:null,micState:'off',t0:0,diag:null};
+const NET=window.NET={ok:1,mode:null,state:'idle',peers:new Map(),mesh:new Map(),id:0,room:'',meta:null,h:{},max:7,vol:1,mic:null,micState:'off',t0:0,diag:null};
 NET.RELAY=new Set(['V','W','Ch','Sg']);
 NET.speaking=new Set();NET.rtt={};
 NET.emitHO=()=>emit('peers');
@@ -110,6 +110,15 @@ NET.meshOffer=async id=>{const p=await meshNew(id,1),pc=p.pc;await pc.setLocalDe
 NET.meshAnswer=async(id,sdp)=>{const p=await meshNew(id,0),pc=p.pc;await pc.setRemoteDescription({type:'offer',sdp});for(const t of pc.getTransceivers())if(t.receiver&&t.receiver.track&&t.receiver.track.kind==='audio')try{t.direction='sendrecv'}catch(e){}
  await pc.setLocalDescription(await pc.createAnswer());await gather(pc);return pc.localDescription.sdp};
 NET.meshAccept=async(id,sdp)=>{const p=NET.mesh.get(id);if(!p||p.dead||p.open)return;await p.pc.setRemoteDescription({type:'answer',sdp})};
+/* ---- 구조 연결: 방장과 끊긴 참가자가 다른 참가자를 통해 방장에게 새 연결 신호를 보낸다 ---- */
+NET.rescueOffer=async()=>{if(NET.mode!=='guest')throw new Error('참가자만 쓸 수 있어요');const p=mkPeer(0),pc=p.pc;pc.addTransceiver('audio',{direction:'sendrecv'});p.fast=pc.createDataChannel('f',{ordered:false,maxRetransmits:0});p.rel=pc.createDataChannel('r');wire(p,p.fast);wire(p,p.rel);
+ p.state='wait';aggState();await pc.setLocalDescription(await pc.createOffer());await gather(pc);watch(p,15000);return pc.localDescription.sdp};
+NET.rescueAccept=async sdp=>{const p=NET.peers.get(0);if(!p||p.dead||p.open)return;await p.pc.setRemoteDescription({type:'answer',sdp})};
+NET.rescueAnswer=async(id,sdp)=>{if(NET.mode!=='host')throw new Error('방장만 쓸 수 있어요');const p=mkPeer(id),pc=p.pc;p.state='wait';
+ pc.ondatachannel=e=>{const ch=e.channel;if(ch.label==='f')p.fast=ch;else p.rel=ch;wire(p,ch);if(ch.readyState==='open')ch.onopen()};
+ await pc.setRemoteDescription({type:'offer',sdp});for(const t of pc.getTransceivers())if(t.receiver&&t.receiver.track&&t.receiver.track.kind==='audio')try{t.direction='sendrecv'}catch(e){}
+ await pc.setLocalDescription(await pc.createAnswer());await gather(pc);aggState();watch(p,20000);return pc.localDescription.sdp};
+NET.attachMic=()=>{const p0=NET.peers.get(0);if(NET.mode==='guest'&&p0&&p0.open&&NET.mic){const t=audioTr(p0);if(t){try{t.direction='sendrecv'}catch(e){}t.sender.replaceTrack(NET.mic.getAudioTracks()[0]).catch(()=>{})}}};
 NET.meshIds=()=>[...NET.mesh.values()].filter(p=>p.open).map(p=>p.id);
 NET.sendM=(id,t,d)=>{const p=NET.mesh.get(id);return !!(p&&p.open&&snd(p.rel,JSON.stringify({t,d})))};
 /* ---- 방장 교체: 방장(id 0)과 k 번 참가자가 자리를 맞바꾼다(dead 면 방장은 이미 없고 k 가 0 이 된다). 연결은 그대로 두고 이름표·역할만 바꾼다 ---- */

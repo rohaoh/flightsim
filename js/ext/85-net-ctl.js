@@ -11,6 +11,8 @@ const G=()=>NET.G||{},isG=()=>NET.mode==='guest'&&G().on,isH=()=>NET.mode==='hos
 const T_=(m,k)=>{try{toast(m,k||'')}catch(e){}};
 const nm=id=>(window.NETV&&NETV.peers.get(id)||{}).name||(id?'승객'+id:'기장');
 const emit=()=>{try{NET.emitHO&&NET.emitHO()}catch(e){}};
+const PERM=NET.PERM={'부기장':['gear','flap','spl','splStep','trm','rev','brk']};
+const rolePerm=(id,n)=>{const r=window.NETV&&NETV.roleOf(id);return !!(PERM[r]&&PERM[r].includes(n))};
 const ALLOW=['gear','flap','spl','splStep','brk','rev','trm','apT','apOff','apAdj','apTo','goAround','engT','engSet','appr'];
 /* ---------- 방장: 넘기기/회수 ---------- */
 HO.give=(id,mode)=>{if(!isH()||!NET.peers.get(id)||!NET.peers.get(id).open)return false;HO.to=id;HO.mode=mode==='eng'?'eng':'full';HO.I=null;HO.t=0;NET.sendR('Co',{to:id,m:HO.mode});T_(nm(id)+'님에게 '+(HO.mode==='eng'?'스로틀·버튼':'조종권')+'을 넘겼어요');emit();return true};
@@ -28,7 +30,7 @@ NET.on('m:Ci',(o,from)=>{if(!isH()||from!==HO.to||!o)return;const c=v=>Math.max(
 const live=()=>isH()&&HO.to>=0&&HO.I&&performance.now()-HO.t<800,liveI=()=>live()&&HO.mode!=='eng';
 if(typeof inp==='function'){const i0=inp;window.inp=inp=function(){return liveI()?{p:HO.I.p,r:HO.I.r,y:HO.I.y}:i0.apply(this,arguments)}}
 const clean=a=>Array.isArray(a)?a.slice(0,3).map(x=>typeof x==='number'||typeof x==='boolean'?x:typeof x==='string'?x.slice(0,24):0):[];
-NET.on('m:Cx',(o,from)=>{if(!isH()||from!==HO.to||!o||!ALLOW.includes(o.f))return;const f=window[o.f];if(typeof f==='function')try{f.apply(null,clean(o.a))}catch(e){console.warn('[net] Cx',e)}});
+NET.on('m:Cx',(o,from)=>{if(!isH()||!o||!ALLOW.includes(o.f)||!(from===HO.to||rolePerm(from,o.f)))return;const f=window[o.f];if(typeof f==='function')try{f.apply(null,clean(o.a))}catch(e){console.warn('[net] Cx',e)}});
 /* ---------- 참가자: 입력 보내기 ---------- */
 let ci=0;setInterval(()=>{if(!isG()||!HO.me||typeof inp!=='function')return;let r;try{r=inp()}catch(e){return}
  try{NET.sendF('Ci',{p:+r.p.toFixed(3),r:+r.r.toFixed(3),y:+r.y.toFixed(3),t:+(HO.thr==null?0:HO.thr).toFixed(3)})}catch(e){}},33);
@@ -42,5 +44,5 @@ let ci=0;setInterval(()=>{if(!isG()||!HO.me||typeof inp!=='function')return;let 
   return s0.apply(this,arguments)}}
 /* ---------- 참가자: 버튼은 방장에게 대신 시키기 ---------- */
 for(const n of ALLOW){const f=window[n];if(typeof f!=='function')continue;
- window[n]=new Function('f','isG','HO','NET','n','return function '+n+'(){if(isG()&&HO.me){var a=[].slice.call(arguments).filter(function(x){return typeof x!=="object"&&typeof x!=="function"});NET.sendR("Cx",{f:n,a:a});return}return f.apply(this,arguments)}')(f,isG,HO,NET,n)}
+ window[n]=new Function('f','isG','HO','NET','n','rolePerm','return function '+n+'(){if(isG()&&(HO.me||rolePerm(NET.id,n))){var a=[].slice.call(arguments).filter(function(x){return typeof x!=="object"&&typeof x!=="function"});NET.sendR("Cx",{f:n,a:a});return}return f.apply(this,arguments)}')(f,isG,HO,NET,n,rolePerm)}
 })();
