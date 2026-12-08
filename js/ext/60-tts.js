@@ -8,11 +8,13 @@
 (function(){'use strict';
 const SS=window.speechSynthesis;if(!SS||typeof say!=='function')return;
 const BAD=/espeak|festival|robot|compact|novelty|bad news|bubbles|whisper|zarvox|trinoids|cellos|boing|organ|bells|good news|jester|hysterical|albert|fred|junior|kathy|ralph|superstar|bahh|wobble|grandma|grandpa|rocko|eddy|flo\b|reed|sandy|shelley/;
+const isIOS=()=>/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const BADI=new RegExp(BAD.source.replace('|compact|','|'),BAD.flags);
 function score(v,lang){const n=(v.name+' '+v.voiceURI).toLowerCase(),L=v.lang||'';let s=0;
  if(lang==='en'){if(!/^en/i.test(L))return-1;s+=/^en[-_](us)/i.test(L)?30:/^en[-_](gb|au|ie|ca)/i.test(L)?26:18}else if(lang==='ko'){if(!/^ko/i.test(L))return-1;s+=30}
  if(/natural|neural/.test(n))s+=70;if(/online/.test(n))s+=30;if(/premium/.test(n))s+=45;if(/enhanced/.test(n))s+=35;if(/google/.test(n))s+=40;
  if(/samantha|alex|daniel|karen|moira|tessa|serena|aaron|nicky|evan|zoe|ava|allison|tom|susan|aria|jenny|guy|davis|ryan|sonia|libby|natasha|william|yuna|sora|minsu|heami|sunhi|injoon/.test(n))s+=22;
- if(BAD.test(n))s-=200;if(v.localService)s+=3;return s}
+ if((isIOS()?BADI:BAD).test(n))s-=200;if(v.localService)s+=3;return s}
 const TTSV=window.TTSV={en:[],ko:null,map:{},
  refresh(){const L=SS.getVoices()||[];if(!L.length)return;this.en=L.map(v=>[v,score(v,'en')]).filter(a=>a[1]>0).sort((a,b)=>b[1]-a[1]).map(a=>a[0]);
   const k=L.map(v=>[v,score(v,'ko')]).filter(a=>a[1]>0).sort((a,b)=>b[1]-a[1]);this.ko=k.length?k[0][0]:null;this.map={};
@@ -42,14 +44,15 @@ let nb=null;function squelch(vol){try{if(typeof snd==='undefined'||snd.mute||!sn
 const s0=say;let ka=0;
 // iOS/iPadOS(WebKit): 고른 개별 음성이 조용히 실패하는 경우가 있어(칙 소리만 나고 목소리 없음) 영어는 시스템 기본 음성(en-US)으로 읽는다
 const IOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
-try{window.__ttsMode=+(localStorage.getItem('sim_ttsmode')||0)||0}catch(e){window.__ttsMode=0}
-window.__ttsNext=()=>{window.__ttsMode=((window.__ttsMode||0)+1)%3;try{localStorage.setItem('sim_ttsmode',window.__ttsMode)}catch(e){}console.warn('[TTS] 방식 전환 →',window.__ttsMode)};
+try{localStorage.removeItem('sim_ttsmode')}catch(e){}window.__ttsMode=0
+window.__ttsNext=()=>{return;window.__ttsMode=((window.__ttsMode||0)+1)%3;try{localStorage.setItem('sim_ttsmode',window.__ttsMode)}catch(e){}console.warn('[TTS] 방식 전환 →',window.__ttsMode)};
 window.say=say=function(t,gap,pr,o){let x=t;const ko=HANGUL.test(String(t));
  if(!ko&&!/^\d+$/.test(String(t)))x=fix(t);
  if(ko&&TTSV.ko){o=Object.assign({},o||{},{voice:TTSV.ko,rate:(o&&o.rate)||1.02,pitch:1})}
  const atc=!!(o&&(o.voice!==undefined||o.onend));
+ if(atc&&o&&o.rate&&o.pitch)o=Object.assign({},o,{rate:o.rate*(1+(Math.random()-.5)*.08),pitch:Math.max(.5,Math.min(2,o.pitch*(1+(Math.random()-.5)*.12)))});
  if(atc&&o&&o.onend){const e0=o.onend;o=Object.assign({},o,{onend:function(){squelch(.05);return e0.apply(this,arguments)}})}
- let r;if(IOS&&!ko&&typeof VO!=='undefined'){const v0=VO.v;VO.v=null;try{o=Object.assign({},o||{});delete o.voice;r=s0(x,gap,pr,o)}finally{VO.v=v0}}else r=s0(x,gap,pr,o);
+ const r=s0(x,gap,pr,o);
  if(r){if(atc)squelch(.07);clearInterval(ka);const v=(o&&o.voice)||(typeof VO!=='undefined'&&VO.v);if(!IOS&&v&&!v.localService)ka=setInterval(()=>{if(!SS.speaking){clearInterval(ka);return}SS.pause();SS.resume()},9000)}
  return r};
 console.info('[TTS] voices',TTSV.en.slice(0,5).map(v=>v.name),'ko',TTSV.ko&&TTSV.ko.name);
@@ -79,7 +82,7 @@ console.info('[TTS] voices',TTSV.en.slice(0,5).map(v=>v.name),'ko',TTSV.ko&&TTSV
     setTimeout(()=>{if(!started&&!SS.speaking&&!SS.paused){try{SS.cancel()}catch(e){}retry('no start')}},2500)}}catch(e){}
   window.__ttsLast=performance.now();
   // iOS: 기본 음성(0) → 영어(미국) 음성 지정(1) → Samantha/Siri/Alex 지정(2) 순으로, 발화가 시작/종료되지 않으면 다음 방식으로 넘어가고 기기에 기억한다
-  if(IOS&&u&&!u.__rt&&!u.__md){u.__md=1;const m=window.__ttsMode;if(m===1||m===2){try{const L=SS.getVoices()||[];let v=L.find(x=>/^en[-_]US/i.test(x.lang)&&x.localService)||L.find(x=>/^en/i.test(x.lang));
+  if(IOS&&u&&!u.__rt&&!u.__md){u.__md=1;const m=0;if(m===1||m===2){try{const L=SS.getVoices()||[];let v=L.find(x=>/^en[-_]US/i.test(x.lang)&&x.localService)||L.find(x=>/^en/i.test(x.lang));
     if(m===2)v=L.find(x=>/samantha|siri|alex/i.test(x.name))||v;if(v){u.voice=v;u.lang=v.lang}}catch(e){}}}
   if(window.__ttsTrack)window.__ttsTrack(u);
   try{if(SS.paused)SS.resume()}catch(e){}
