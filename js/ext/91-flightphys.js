@@ -28,7 +28,7 @@ step=function(dt){
  const v=st.v,spd=Math.max(v.length(),.1),m=EM+st.fuel;
  // 하중계수(조종사가 느끼는 G): 중력 뺀 가속의 기체 위쪽 성분
  u.set(0,1,0).applyQuaternion(q0);an.copy(AC);an.y+=G;const nz=an.dot(u)/G;PH.nz+=(nz-PH.nz)*Math.min(1,dt*8);
- if(agl<4)return; // 이착륙 직전·직후는 기존 지상 처리 유지
+ if(agl<1.2)return; // 접지 직전·직후만 기존 지상 처리(예전 4m: 플레어 도중 피치 모델이 바뀌어 기수가 튀었다)
  // 기존 회전량에서 요·롤만 가져오고 피치는 새 모델로
  dq.copy(q0).invert().multiply(P.quaternion);Eu.setFromQuaternion(dq,'XYZ');
  f.set(0,0,-1).applyQuaternion(q0);
