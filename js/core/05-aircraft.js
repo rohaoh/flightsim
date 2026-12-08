@@ -391,7 +391,7 @@ const E=new THREE.Euler(),Vf=new V3(),Vu=new V3(),Vr=new V3(),Vh=new V3(),T1=new
 let THT=null,WA=125,VR=60;const G=9.81,FL=[0,.35,.6,.85],K={},dr={on:0,x:0,y:0},orb={y:0,p:.25,d:50};
 // 모바일 자이로 조종: 기준 자세에서의 기울기를 조종 입력으로 변환
 /* 착륙/부서짐 판정 기준 (숫자 키우면 더 관대) — 하강률은 m/s, 각도는 도 */
-const LAND={sinkDown:9,sinkBelly:6,bank:28,nose:-.3,offSink:6.5,offSinkBelly:4.5,offSpd:140,offSpdBelly:110,rollOff:80,rollOffBelly:110,rwMargin:25};
+const LAND={sinkDown:9,sinkBelly:8,bank:35,nose:-.3,offSink:8,offSinkBelly:7,offSpd:140,offSpdBelly:110,rollOff:80,rollOffBelly:110,rwMargin:25};
 const gyro={enabled:false,ready:false,baseA:0,baseB:0,baseG:0,p:0,r:0,y:0,screen:0};
 const angleDelta=(a,b)=>((a-b+540)%360)-180;
 function gyroUpdate(e){if(!gyro.enabled||e.beta==null||e.gamma==null)return;
