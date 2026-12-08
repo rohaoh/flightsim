@@ -58,7 +58,7 @@ crash=function(why){
 function ditchOK(){const a=att(),sink=-st.v.y,vh=Math.hypot(st.v.x,st.v.z),bk=Math.abs(a.bk*57.3),pi=a.pi*57.3;
  if(st.gd>.3)return '기어를 내린 채 착수 — 바퀴가 물에 걸려 기체 전복';
  if(sink>4.6)return '착수 충격 과다 (하강률 '+Math.round(sink*196.85)+'fpm, 한계 900fpm)';
- if(vh>88)return '너무 빠른 속도로 착수 ('+Math.round(vh*1.944)+'kt)';
+ if(vh>92.6)return '너무 빠른 속도로 착수 ('+Math.round(vh*1.944)+'kt)';
  if(bk>10)return '날개가 기운 채 착수 — 날개 끝이 물에 박힘';
  if(pi<-2)return '기수부터 물에 박힘';
  if(pi>15)return '꼬리부터 물에 박혀 동체 파손';
