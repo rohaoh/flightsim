@@ -302,7 +302,7 @@ LT.tick=function(cam){if(!LT.list.length)collect();else if(CG||(++fr%120)===0)cs
  // 셰이더 조합은 딱 두 개만 씀: LOW(점4/스포트0, 보통 비행) · HIGH(지금까지 켜진 조명 최대 개수, 공항 조명이 보일 때).
  // 두 조합 모두 항상 컴파일해 둠(새 셰이더가 생기면 그 순간 다른 조합도 같이 컴파일) → 전환은 즉시, 비행 중 긴 멈춤 없음.
  let lp=0,ls=0;for(const x of P0)if(x.l.intensity>0)lp++;for(const x of S0)if(x.l.intensity>0)ls++;
- LT.fp=Math.max(LT.fp||0,lp,LOW[0]);LT.fs=Math.max(LT.fs||0,ls);cur={P0,S0};
+ LT.fp=Math.max(LT.fp||0,bucket(lp,[4,7]));LT.fs=Math.max(LT.fs||0,bucket(ls,[0,3]));/* 단계로 올림: 항법등·착륙등이 하나씩 켜질 때마다 새 조합이 생기던 것을 4/7, 0/3 으로 묶음(89-viewwarm 이 미리 컴파일) */cur={P0,S0};
  const now=performance.now(),fitsLow=np<=LOW[0]&&ns<=LOW[1];if(!fitsLow)LT.hiT=now;
  const useLow=/[?&]lightlow/.test(location.search)&&fitsLow&&now-(LT.hiT||0)>4000;
  const bp=useLow?LOW[0]:LT.fp,bs=useLow?LOW[1]:LT.fs;
@@ -318,7 +318,7 @@ async function warm(bp,bs){if(!cur)return;const k=bp+'/'+bs;const saveL=LT.list.
  try{applyCounts(cur.P0.map(x=>({l:x.l,n:false})),cur.S0.map(x=>({l:x.l,n:false})),bp,bs);pr=R.compileAsync(S,C)}catch(e){console.warn('[precompile]',e)}
  finally{LT.list.forEach((l,i)=>{l.layers.mask=saveL[i]});[...PAD.p,...PAD.s].forEach((l,i)=>{if(i<saveP.length)l.layers.mask=saveP[i];else{l.layers.disableAll();l.layers.enable(31)}})}
  if(pr)try{await pr}catch(e){}LT.done.add(k)}
-warmFn=warm;
+warmFn=warm;LT.warm=warm;
 if(/[?&]noprecompile/.test(location.search))return;
 LT.warmAll=async function(force){const todo=[];for(const p of BP.slice(0,2))for(const q of BS.slice(0,3)){const k=p+'/'+q;if(!ready(k))todo.push([p,q])}
  for(const[p,q]of todo){if(!force&&inFlight())return false;await warm(p,q);await wait(50)}return true};
