@@ -52,9 +52,12 @@ function apply(b){if(!b)return;try{put(st,b.st);put(ap,b.ap);put(ctl,b.ctl);
  if(typeof b.m==='number'&&typeof MONEY==='number')MONEY=b.m;if(b.led&&typeof LED==='object')put(LED,b.led);if(Array.isArray(b.tot)&&typeof TOT!=='undefined'&&Array.isArray(TOT))for(let i=0;i<TOT.length&&i<b.tot.length;i++)TOT[i]=b.tot[i];
  if(typeof b.gi==='number'&&typeof GS!=='undefined')st.gate=b.gi>=0&&GS[b.gi]?GS[b.gi]:st.gate}catch(e){console.warn('[migrate] apply',e)}}
 /* ---------- A: 방장 넘기기 ---------- */
-M.handover=k=>{const r=M.ready(k);if(!r.ok){toast_(r.why,'w');return false}
+M.canFail=()=>NET.mode==='guest'&&M.roster.filter(x=>x!==NET.id&&x!==0).length>0&&!M.kicked;
+M.quiet=()=>performance.now()<(M.qt||0);
+M.handover=k=>{if(M.busy)return false;const r=M.ready(k);if(!r.ok){toast_(r.why,'w');return false}
  if(typeof inMenu!=='undefined'&&inMenu){toast_('비행을 시작한 뒤에 방장을 넘길 수 있어요','w');return false}
- const blob=capture();NET.sendR('Mh',{b:blob},k);for(const j of NET.openIds())NET.sendR('Ms',{k},j);
+ const blob=capture();if(!NET.sendR('Mh',{b:blob},k)){toast_('상대에게 상태를 보내지 못했어요. 잠시 뒤 다시 시도해 주세요','w');return false}
+ M.busy=1;setTimeout(()=>{M.busy=0},4000);for(const j of NET.openIds())if(j!==k)NET.sendR('Ms',{k},j);NET.sendR('Ms',{k},k);
  const name=nameOf(k);NET.swapHub(k,false);toast_(name+'님에게 방장을 넘겼어요');return true};
 let blob=null;
 NET.on('m:Mh',(o,from)=>{if(NET.mode==='guest'&&from===0&&o&&o.b)blob=o.b});
@@ -64,7 +67,7 @@ NET.on('m:Kk',(o,from)=>{if(from===0)M.kicked=1});
 {const d0=NET.drop;NET.drop=id=>{const p=NET.peers.get(id);if(p&&p.open){try{NET.sendR('Kk',{},id)}catch(e){}setTimeout(()=>d0(id),250)}else d0(id)}}
 const hostGone=()=>NET.mode==='guest'&&!(NET.peers.get(0)&&NET.peers.get(0).open);
 NET.on('close',o=>{if(!o||o.id!==0||NET.mode!=='guest'||o.why==='local'||o.why==='kick')return;
- if(M.kicked){M.kicked=0;return}failover()});
+ if(M.kicked){M.kicked=0;return}if(M.roster.filter(x=>x!==NET.id&&x!==0).length)failover()});
 NET.on('m:Mf',(o,from)=>{if(!o||o.k!==from||!hostGone()||!NET.mesh.has(from))return;NET.swapHub(from,true)});
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function failover(){if(M.fo)return;M.fo=1;M.bad.clear();
@@ -77,7 +80,7 @@ async function failover(){if(M.fo)return;M.fo=1;M.bad.clear();
  }finally{M.fo=0}}
 /* ---------- 방장 교체 뒤 모듈 상태 정리 ---------- */
 NET.on('swap',o=>{const k=o.k,dead=o.dead,nh=nameOf(k),ren=r=>dead?(r===k?0:r):(r===0?k:r===k?0:r);
- M.roster=[];M.status.clear();pend.clear();M.bad.clear();blob&&0;
+ M.qt=performance.now()+4000;M.roster=[];M.status.clear();pend.clear();M.bad.clear();blob&&0;
  if(window.NETV){const rl=[...NETV.roles].map(([id,r])=>[ren(id),r]);NETV.roles=new Map(rl);NETV.roles.delete(0);if(!dead&&o.was==='host')NETV.roles.set(k,'부기장');NETV.peers.clear();NETV.setFollow&&NETV.setFollow(-1)}
  if(NET.HO){NET.HO.to=-1;NET.HO.me=0;NET.HO.mode='full'}
  const G=NET.G;
