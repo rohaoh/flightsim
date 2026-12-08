@@ -30,7 +30,7 @@ let want=false;try{want=sessionStorage.getItem('sim_resume')==='1';sessionStorag
 if(want){const d=load();if(d){const $=id=>document.getElementById(id),c=d.cfg||{},set=(id,v)=>{const e=$(id);if(e&&v!=null)e.value=v};
  const go=()=>{try{const free=!!c.free;set('mFree',c.dep);set('mDep',c.dep);set('mSt',c.st);set('pSt',c.st);set('mG',c.gate);set('pG',c.gate);set('pG2',c.dgate);set('mDst',c.dst);set('mRing',c.ring);
   if(typeof loadStart==='function')loadStart(free)}catch(e){console.warn('[save] 시작 실패',e);return}
-  let n=0;const t=setInterval(()=>{if(++n>600){clearInterval(t);return}if(!flying())return;clearInterval(t);setTimeout(()=>{try{put(st,d.s);put(ap,d.a);P.position.set(d.p[0],d.p[1],d.p[2]);if(Array.isArray(d.q)&&d.q.every(isFinite))P.quaternion.set(d.q[0],d.q[1],d.q[2],d.q[3]);if(typeof MONEY==='number'&&typeof d.m==='number')MONEY=d.m;
+  let n=0;const t=setInterval(()=>{if(++n>4000){clearInterval(t);return}if(!flying())return;clearInterval(t);setTimeout(()=>{try{put(st,d.s);put(ap,d.a);P.position.set(d.p[0],d.p[1],d.p[2]);if(Array.isArray(d.q)&&d.q.every(isFinite))P.quaternion.set(d.q[0],d.q[1],d.q[2],d.q[3]);if(typeof MONEY==='number'&&typeof d.m==='number')MONEY=d.m;
     try{toast('저장한 비행을 이어서 시작했어요','')}catch(e){}}catch(e){console.warn('[save] 복원 실패',e)}},1500)},300)};
  addEventListener('sim-ready',()=>setTimeout(go,800))}}
 console.info('[save] 비행 이어하기');
