@@ -1,0 +1,47 @@
+/* ===== 함께 비행(P2P) 1/3: 연결 계층 =====
+ 서버 없이 기기끼리 직접 연결한다(WebRTC DataChannel). 같은 공유기(LAN)에서는 외부 서버·STUN 없이도 연결된다.
+ 사용: 방장 NET.createRoom(meta) → 연결 코드(문자열) → 참가자에게 전달 → 참가자 NET.joinRoom(code) → 응답 코드 → 방장 NET.acceptAnswer(code).
+ 코드는 SDP 를 deflate 로 줄여 base64url 로 만든 문자열(약 500~900자)이라 메신저/AirDrop/복사 붙여넣기로 보낼 수 있다.
+ - 빠른 채널(순서·재전송 없음): 상태 스냅샷 / 신뢰 채널: hello·이벤트·채팅.
+ - 받은 메시지는 JSON 으로만 받고 64KB 를 넘으면 버린다.
+ `?nonet` 로 끈다. */
+(function(){'use strict';
+if(/[?&]nonet/.test(location.search)||typeof RTCPeerConnection==='undefined'){window.NET={ok:0};return}
+const NET=window.NET={ok:1,mode:null,state:'idle',pc:null,fast:null,rel:null,meta:null,h:{},peerOpen:0,t0:0};
+const emit=(n,a)=>{for(const f of NET.h[n]||[])try{f(a)}catch(e){console.error('[net]',n,e)}};
+NET.on=(n,f)=>{(NET.h[n]||(NET.h[n]=[])).push(f)};
+const setState=s=>{if(NET.state!==s){NET.state=s;emit('state',s)}};
+/* ---- 코드 만들기/읽기 ---- */
+const b64=u8=>{let s='';for(let i=0;i<u8.length;i+=8192)s+=String.fromCharCode.apply(null,u8.subarray(i,i+8192));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
+const unb64=t=>{t=t.replace(/-/g,'+').replace(/_/g,'/');while(t.length%4)t+='=';const s=atob(t),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u};
+async function pipe(u8,Ctor,mode){const cs=new Ctor(mode),w=cs.writable.getWriter();w.write(u8);w.close();return new Uint8Array(await new Response(cs.readable).arrayBuffer())}
+async function encode(o){const raw=new TextEncoder().encode(JSON.stringify(o));
+ if(typeof CompressionStream!=='undefined')try{return 'FS1z.'+b64(await pipe(raw,CompressionStream,'deflate-raw'))}catch(e){}
+ return 'FS1r.'+b64(raw)}
+async function decode(code){code=String(code||'').replace(/\s+/g,'');const m=/^FS1([zr])\.([A-Za-z0-9_-]+)$/.exec(code);if(!m)throw new Error('코드 형식이 올바르지 않아요');
+ let u=unb64(m[2]);if(m[1]==='z'){if(typeof DecompressionStream==='undefined')throw new Error('이 브라우저는 압축 코드를 읽지 못해요');u=await pipe(u,DecompressionStream,'deflate-raw')}
+ const o=JSON.parse(new TextDecoder().decode(u));if(!o||!o.sdp)throw new Error('코드 내용이 비어 있어요');return o}
+NET.peek=async code=>(await decode(code)).m||{};
+/* ---- 연결 ---- */
+function newPC(){NET.close(true);const pc=new RTCPeerConnection({iceServers:/[?&]stun/.test(location.search)?[{urls:'stun:stun.l.google.com:19302'}]:[]});NET.pc=pc;NET.peerOpen=0;
+ pc.onconnectionstatechange=()=>{const s=pc.connectionState;if(s==='connected')setState('open');else if(s==='failed'||s==='closed'||s==='disconnected'){if(NET.state==='open'||NET.state==='wait'){setState('closed');emit('close',s)}}};
+ return pc}
+function wire(ch){ch.binaryType='arraybuffer';
+ ch.onopen=()=>{if(NET.fast&&NET.rel&&NET.fast.readyState==='open'&&NET.rel.readyState==='open'&&!NET.peerOpen){NET.peerOpen=1;NET.t0=performance.now();setState('open');emit('open')}};
+ ch.onclose=()=>{if(NET.peerOpen){NET.peerOpen=0;setState('closed');emit('close','channel')}};
+ ch.onmessage=e=>{const d=e.data;if(typeof d!=='string'||d.length>65536)return;let o;try{o=JSON.parse(d)}catch(_){return}if(!o||typeof o.t!=='string')return;emit('msg',o);emit('m:'+o.t,o.d)}}
+const gather=pc=>new Promise(res=>{if(pc.iceGatheringState==='complete')return res();const f=()=>{if(pc.iceGatheringState==='complete'){pc.removeEventListener('icegatheringstatechange',f);res()}};pc.addEventListener('icegatheringstatechange',f);setTimeout(res,3500)});
+NET.createRoom=async meta=>{const pc=newPC();NET.mode='host';NET.meta=meta||{};
+ NET.fast=pc.createDataChannel('f',{ordered:false,maxRetransmits:0});NET.rel=pc.createDataChannel('r');wire(NET.fast);wire(NET.rel);
+ setState('offer');await pc.setLocalDescription(await pc.createOffer());await gather(pc);setState('wait');
+ return encode({t:'o',sdp:pc.localDescription.sdp,m:NET.meta})};
+NET.joinRoom=async code=>{const o=await decode(code),pc=newPC();NET.mode='guest';NET.meta=o.m||{};
+ pc.ondatachannel=e=>{const ch=e.channel;if(ch.label==='f')NET.fast=ch;else NET.rel=ch;wire(ch);if(ch.readyState==='open')ch.onopen()};
+ setState('offer');await pc.setRemoteDescription({type:'offer',sdp:o.sdp});await pc.setLocalDescription(await pc.createAnswer());await gather(pc);setState('wait');
+ return encode({t:'a',sdp:pc.localDescription.sdp})};
+NET.acceptAnswer=async code=>{if(NET.mode!=='host'||!NET.pc)throw new Error('먼저 방을 만들어 주세요');const o=await decode(code);await NET.pc.setRemoteDescription({type:'answer',sdp:o.sdp})};
+NET.close=quiet=>{try{if(NET.fast)NET.fast.onclose=null;if(NET.rel)NET.rel.onclose=null;if(NET.pc)NET.pc.close()}catch(e){}const was=NET.peerOpen||NET.state==='open';NET.pc=NET.fast=NET.rel=null;NET.peerOpen=0;if(!quiet){NET.mode=null;setState('idle');if(was)emit('close','local')}};
+const snd=(ch,t,d)=>{if(!ch||ch.readyState!=='open')return false;try{ch.send(JSON.stringify({t,d}));return true}catch(e){return false}};
+NET.sendR=(t,d)=>snd(NET.rel,t,d);NET.sendF=(t,d)=>snd(NET.fast,t,d);
+NET.open=()=>!!NET.peerOpen;
+})();
