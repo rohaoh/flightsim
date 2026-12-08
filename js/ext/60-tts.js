@@ -53,7 +53,7 @@ window.say=say=function(t,gap,pr,o){let x=t;const ko=HANGUL.test(String(t));
  if(atc&&o&&o.rate&&o.pitch)o=Object.assign({},o,{rate:o.rate*(1+(Math.random()-.5)*.08),pitch:Math.max(.5,Math.min(2,o.pitch*(1+(Math.random()-.5)*.12)))});
  if(atc&&o&&o.onend){const e0=o.onend;o=Object.assign({},o,{onend:function(){squelch(.05);return e0.apply(this,arguments)}})}
  const r=s0(x,gap,pr,o);
- if(r){if(atc)squelch(.07);clearInterval(ka);const v=(o&&o.voice)||(typeof VO!=='undefined'&&VO.v);if(!IOS&&v&&!v.localService)ka=setInterval(()=>{if(!SS.speaking){clearInterval(ka);return}SS.pause();SS.resume()},9000)}
+ if(r){if(atc)squelch(.07);clearInterval(ka);const v=(o&&o.voice)||(typeof VO!=='undefined'&&VO.v);if(!IOS&&v&&!v.localService){let k0=performance.now();ka=setInterval(()=>{if(!SS.speaking){clearInterval(ka);return}if(performance.now()-k0>12500){k0=performance.now();SS.pause();SS.resume()}},1000)}}
  return r};
 console.info('[TTS] voices',TTSV.en.slice(0,5).map(v=>v.name),'ko',TTSV.ko&&TTSV.ko.name);
 
