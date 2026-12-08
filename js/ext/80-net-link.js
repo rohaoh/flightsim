@@ -20,7 +20,20 @@ async function pipe(u8,Ctor,mode){const cs=new Ctor(mode),w=cs.writable.getWrite
 async function encode(o){const raw=new TextEncoder().encode(JSON.stringify(o));
  if(typeof CompressionStream!=='undefined')try{return 'FS1z.'+b64(await pipe(raw,CompressionStream,'deflate-raw'))}catch(e){}
  return 'FS1r.'+b64(raw)}
-async function decode(code){code=String(code||'').replace(/\s+/g,'');const m=/^FS1([zr])\.([A-Za-z0-9_-]+)$/.exec(code);if(!m)throw new Error('코드 형식이 올바르지 않아요');
+/* ---- 짧은 코드(FS2): SDP 에서 꼭 필요한 값(ICE 계정·지문·후보 주소)만 뽑아 담고, 받는 쪽이 고정 틀로 SDP 를 다시 만든다 ---- */
+const HEX=u=>Array.from(u,x=>(x<16?'0':'')+x.toString(16).toUpperCase()).join(':');
+function pack(sdp,m){const L=sdp.split(/\r?\n/),g=re=>{for(const l of L){const k=re.exec(l);if(k)return k[1]}return ''};
+ const fp=g(/^a=fingerprint:sha-256 (\S+)/).split(':').map(h=>parseInt(h,16)),set=g(/^a=setup:(\S+)/),c=[];
+ let sec=0;for(const l of L){if(/^m=/.test(l)){if(++sec>1)break}const k=/^a=candidate:\S+ 1 udp (\d+) (\S+) (\d+) typ (host|srflx)/.exec(l);if(k)c.push([+k[1],k[2],+k[3],k[4]==='host'?0:1])}
+ if(!c.length)throw new Error('이 네트워크에서 연결 주소를 찾지 못했어요');
+ const o={u:g(/^a=ice-ufrag:(\S+)/),p:g(/^a=ice-pwd:(\S+)/),f:b64(new Uint8Array(fp)),s:set==='active'?1:set==='passive'?2:0,c};if(m)o.m=m;return o}
+function unpack(o,offer){if(!o||!o.u||!o.p||!o.f||!Array.isArray(o.c))throw new Error('코드 내용이 올바르지 않아요');
+ const fp=HEX(unb64(o.f)),setup=offer?'actpass':(o.s===2?'passive':'active'),cand=o.c.map((x,i)=>'a=candidate:'+(i+1)+' 1 udp '+(x[0]|0)+' '+String(x[1]).replace(/[^\w.:\-]/g,'')+' '+(x[2]|0)+' typ '+(x[3]?'srflx raddr 0.0.0.0 rport 0':'host')).join('\r\n'),
+ sec='a=ice-ufrag:'+o.u+'\r\na=ice-pwd:'+o.p+'\r\na=ice-options:trickle\r\na=fingerprint:sha-256 '+fp+'\r\na=setup:'+setup+'\r\n';
+ return 'v=0\r\no=- 1 2 IN IP4 127.0.0.1\r\ns=-\r\nt=0 0\r\na=group:BUNDLE 0 1\r\na=msid-semantic: WMS\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\nc=IN IP4 0.0.0.0\r\na=rtcp:9 IN IP4 0.0.0.0\r\n'+cand+'\r\n'+sec+'a=mid:0\r\na=sendrecv\r\na=rtcp-mux\r\na=rtpmap:111 opus/48000/2\r\na=fmtp:111 minptime=10;useinbandfec=1\r\nm=application 9 UDP/DTLS/SCTP webrtc-datachannel\r\nc=IN IP4 0.0.0.0\r\n'+cand+'\r\n'+sec+'a=mid:1\r\na=sctp-port:5000\r\na=max-message-size:262144\r\n'}
+const enc2=(k,sdp,m)=>'FS2'+k+'.'+b64(new TextEncoder().encode(JSON.stringify(pack(sdp,m))));
+async function decode(code){code=String(code||'').replace(/\s+/g,'');
+ {const m2=/^FS2([oa])\.([A-Za-z0-9_-]+)$/.exec(code);if(m2){let o;try{o=JSON.parse(new TextDecoder().decode(unb64(m2[2])))}catch(e){throw new Error('코드 형식이 올바르지 않아요')}return{t:m2[1],sdp:unpack(o,m2[1]==='o'),m:o.m||{}}}}const m=/^FS1([zr])\.([A-Za-z0-9_-]+)$/.exec(code);if(!m)throw new Error('코드 형식이 올바르지 않아요');
  let u=unb64(m[2]);if(m[1]==='z'){if(typeof DecompressionStream==='undefined')throw new Error('이 브라우저는 압축 코드를 읽지 못해요');u=await pipe(u,DecompressionStream,'deflate-raw')}
  const o=JSON.parse(new TextDecoder().decode(u));if(!o||!o.sdp)throw new Error('코드 내용이 비어 있어요');return o}
 NET.peek=async code=>(await decode(code)).m||{};
@@ -38,11 +51,11 @@ const gather=pc=>new Promise(res=>{if(pc.iceGatheringState==='complete')return r
 NET.createRoom=async meta=>{const pc=newPC();NET.mode='host';NET.meta=meta||{};
  pc.addTransceiver('audio',{direction:'sendrecv'});NET.fast=pc.createDataChannel('f',{ordered:false,maxRetransmits:0});NET.rel=pc.createDataChannel('r');wire(NET.fast);wire(NET.rel);
  setState('offer');await pc.setLocalDescription(await pc.createOffer());await gather(pc);setState('wait');
- return encode({t:'o',sdp:pc.localDescription.sdp,m:NET.meta})};
+ return enc2('o',pc.localDescription.sdp,NET.meta)};
 NET.joinRoom=async code=>{const o=await decode(code),pc=newPC();NET.mode='guest';NET.meta=o.m||{};
  pc.ondatachannel=e=>{const ch=e.channel;if(ch.label==='f')NET.fast=ch;else NET.rel=ch;wire(ch);if(ch.readyState==='open')ch.onopen()};
  setState('offer');await pc.setRemoteDescription({type:'offer',sdp:o.sdp});for(const t of pc.getTransceivers())if(t.receiver&&t.receiver.track&&t.receiver.track.kind==='audio')try{t.direction='sendrecv'}catch(e){}await pc.setLocalDescription(await pc.createAnswer());await gather(pc);setState('wait');
- return encode({t:'a',sdp:pc.localDescription.sdp})};
+ return enc2('a',pc.localDescription.sdp)};
 NET.acceptAnswer=async code=>{if(NET.mode!=='host'||!NET.pc)throw new Error('먼저 방을 만들어 주세요');const o=await decode(code);await NET.pc.setRemoteDescription({type:'answer',sdp:o.sdp})};
 NET.close=quiet=>{try{if(NET.mic){NET.mic.getTracks().forEach(t=>t.stop());NET.mic=null;NET.micState='off'}}catch(e){}try{if(NET.fast)NET.fast.onclose=null;if(NET.rel)NET.rel.onclose=null;if(NET.pc)NET.pc.close()}catch(e){}const was=NET.peerOpen||NET.state==='open';NET.pc=NET.fast=NET.rel=null;NET.peerOpen=0;if(!quiet){NET.mode=null;setState('idle');if(was)emit('close','local')}};
 const snd=(ch,t,d)=>{if(!ch||ch.readyState!=='open')return false;try{ch.send(JSON.stringify({t,d}));return true}catch(e){return false}};
