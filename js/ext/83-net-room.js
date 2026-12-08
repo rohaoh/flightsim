@@ -29,7 +29,7 @@ const qrUrl=(k,c)=>location.origin+location.pathname+'#'+k+'='+c;
 function qrSvg(t){try{const q=qrcode(0,'L');q.addData(t);q.make();return q.createSvgTag({cellSize:4,margin:3,scalable:true})}catch(e){return ''}}
 const normCode=t=>{const m=/FS[12][a-z]\.[\w\-]+/.exec(String(t||''));return m?m[0]:String(t||'').replace(/\s+/g,'')};
 const nameRow=()=>'<label for="nName">내 표시 이름</label><input id="nName" class="nm" maxlength="12" placeholder="'+esc(NETV.def())+'" value="'+esc(NETV.name)+'">';
-const peerLine=()=>{const v=NETV.peer;return v?'<p><b>'+esc(v.name)+'</b> · '+esc(NETV.where(v))+' · 시점: '+esc(NETV.label(v))+'</p>':''};
+
 /* 앱 안 카메라로 QR 스캔: BarcodeDetector 가 있으면 쓰고, 없으면 jsQR. 읽은 글자(링크든 코드든)를 돌려준다. */
 function scanQR(){return new Promise(async(res,rej)=>{
  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)return rej(new Error('이 브라우저는 카메라를 지원하지 않아요(HTTPS 필요)'));
@@ -47,60 +47,89 @@ function scanQR(){return new Promise(async(res,rej)=>{
    if(window.jsQR){const w=Math.min(720,v.videoWidth),h=Math.round(w*v.videoHeight/v.videoWidth);cvs.width=w;cvs.height=h;cx.drawImage(v,0,0,w,h);const d=cx.getImageData(0,0,w,h),r=jsQR(d.data,w,h,{inversionAttempts:'dontInvert'});if(r&&r.data)return end(r.data)}
   }catch(e){}finally{busyF=0}},180)})}
 async function paste(){try{return await navigator.clipboard.readText()}catch(e){return ''}}
-let view='home',code='',msg='',ok='',busy=0;
+let view='home',inv={id:0,code:''},acode='',msg='',ok='',busy=0;
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const meta=()=>({v:1,seed:SEED,size:MAPKEY,aci:ACI});
 const open=()=>{pn.classList.add('open');pn.style.setProperty('visibility','visible','important');render()};
 const close=()=>{pn.classList.remove('open','full')};
 window.NETUI={open,close};
-function status(){const s=NET.state;const menu=typeof inMenu!=='undefined'&&inMenu;if(s==='open')return NET.mode==='host'?(menu?'연결됨 — 비행을 시작하면 참가자도 같은 설정으로 시작해요':'연결됨 — 승객이 함께 타고 있어요'):(menu?'연결됨 — 방장이 비행을 시작하기를 기다리는 중':'연결됨 — 방장의 비행을 함께 보고 있어요');if(s==='wait')return NET.mode==='host'?'참가자의 응답 코드를 기다리는 중':'방장이 응답 코드를 입력하면 연결돼요';if(s==='closed')return '연결이 끊겼어요';return ''}
+const inMenuNow=()=>typeof inMenu!=='undefined'&&inMenu;
 function copy(t){return navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(t).then(()=>1,()=>0):Promise.resolve(0)}
+const pname=id=>{const v=NETV.peers.get(id);return v?v.name:(id?'승객'+id:'기장')};
+function people(){let h='';const fol=NETV.follow();
+ const row=(id,name,v,extra)=>'<div class="row" style="align-items:center;margin:4px 0"><div style="flex:1;min-width:0;text-align:left"><b>'+esc(name)+'</b>'+(v?' · '+esc(NETV.where(v))+' · '+esc(NETV.label(v)):'')+(extra||'')+'</div>'+(v?'<button data-fol="'+id+'" style="flex:0 0 auto;min-width:96px;min-height:34px">'+(fol===id?'따라가는 중':'시점 따라가기')+'</button>':'')+'</div>';
+ if(NET.mode==='host'){for(let i=1;i<=NET.max;i++){const p=NET.peers.get(i);if(!p){continue}
+   const st_=p.state==='open'?'':p.state==='closed'?' <span style="color:#ff9b9b">끊김</span>':' <span style="color:#ffd34d">연결 중…</span>';
+   h+=row(i,pname(i),p.state==='open'?NETV.peers.get(i):null,st_);
+   if(p.state==='closed')h+='<div class="row"><button data-re="'+i+'">'+esc(pname(i))+' 다시 연결</button><button data-kick="'+i+'">자리 비우기</button></div>';
+   else if(p.state==='open')h+='<div class="row" style="margin:0 0 6px"><button data-kick="'+i+'" style="min-height:30px">내보내기</button></div>'}}
+ else{for(const v of NETV.list())h+=row(v.id,v.name,v)}
+ return h}
+function inviteBox(){if(!inv.code)return '';return '<p>새 참가자: 앱의 \'참가하기\'에서 \'카메라로 QR 스캔\'으로 이 QR을 찍게 하세요. 코드 글자를 직접 보내도 돼요.</p><div class="qr">'+qrSvg(inv.code)+'</div><textarea id="nCode" readonly>'+esc(inv.code)+'</textarea><div class="row"><button id="nCopy">코드 복사</button><button id="nShare">공유</button></div>'+
+ '<p>참가자가 보여 주는 응답 QR을 스캔하거나 코드를 붙여 넣으세요.</p><textarea id="nAns" placeholder="응답 코드"></textarea><div class="row"><button id="nScan">카메라로 QR 스캔</button><button id="nPasteA">붙여넣고 연결</button></div><div class="row"><button id="nGo">연결</button></div>'}
+function diagBox(){const t=NET.diag&&NET.diag.text||[...NET.peers.values()].map(p=>p.diag).find(Boolean)||'';if(!t)return '';
+ return '<p style="color:#ffd34d">연결이 안 되는 것 같아요. '+esc(t)+'</p>'+(NET.useStun()?'<div class="row"><button id="nStun">인터넷 경유(STUN) 끄기 (켜짐)</button></div>':'<div class="row"><button id="nStun">인터넷 경유(STUN) 켜기</button></div>')}
+function voiceBox(){return '<div class="row"><button id="nMic">'+(NET.micState==='on'?'마이크 끄기 (켜짐)':'마이크 켜기')+'</button></div><div class="row" style="align-items:center"><span>상대 음량</span><input id="nVol" type="range" min="0" max="100" value="'+Math.round(NET.vol*100)+'" style="flex:1"></div><p>마이크를 켜면 모두에게 들려요(방장이 섞어서 전달). 같은 방에 있으면 헤드폰을 쓰세요.</p>'}
 function render(){
  let h='<h3>함께 비행</h3>';const s=NET.state;
- if(s==='open'){h+='<p class="ok">'+esc(status())+'</p>'+peerLine()+'<div class="row"><button id="nFol">'+(NETV.follow?'상대 시점 따라가기 끄기 (켜짐)':'상대 시점 따라가기')+'</button></div>'+nameRow()+'<p>방장이 기장이고, 참가자는 승객(객실 시점)으로 같은 기체를 타요. 참가자는 조종할 수 없어요.</p><div class="row"><button id="nMic">'+(NET.micState==='on'?'마이크 끄기 (켜짐)':'마이크 켜기')+'</button></div><div class="row" style="align-items:center"><span>상대 음량</span><input id="nVol" type="range" min="0" max="100" value="'+Math.round(NET.vol*100)+'" style="flex:1"></div><p>음성 대화: 마이크를 켜면 서로 말이 들려요. 같은 방에 있으면 헤드폰을 쓰세요(울림 방지).</p><div class="row"><button id="nDis">연결 끊기</button><button id="nX">닫기</button></div>'}
- else if(view==='home'){h+='<p>서버 없이 같은 Wi-Fi의 기기끼리 한 기체를 함께 타요. 기종·제조사는 상관없어요. 링크나 QR을 한 번씩 주고받아 연결해요. 시작 화면에서도 방을 만들 수 있어요.</p>'+nameRow()+'<div class="row"><button id="nHost">방 만들기 (기장)</button><button id="nJoin">참가하기 (승객)</button></div><div class="row"><button id="nX">닫기</button></div>'}
- else if(view==='host'){h+='<p>1. 참가자가 앱의 \'참가하기\'에서 \'카메라로 QR 스캔\'으로 이 QR을 찍으면 돼요. 코드 글자를 직접 보내도 돼요.</p>'+(code?'<div class="qr">'+qrSvg(code)+'</div>':'')+'<textarea id="nCode" readonly>'+esc(code||'만드는 중…')+'</textarea><div class="row"><button id="nCopy">코드 복사</button><button id="nShare">공유</button></div>'+nameRow()+'<p>2. 참가자가 돌려준 응답 코드를 붙여 넣고 연결하세요.</p><textarea id="nAns" placeholder="응답 코드"></textarea><div class="row"><button id="nScan">카메라로 QR 스캔</button><button id="nPasteA">붙여넣고 연결</button><button id="nGo">연결</button><button id="nBack">뒤로</button></div>'}
- else if(view==='guest'){h+=(code?'<p>방장에게 아래 응답 코드를 보여 주세요. 방장이 카메라로 QR을 찍으면 코드가 텍스트로 나와요. 복사해서 방장 화면에 붙여 넣으면 연결돼요.</p><div class="qr">'+qrSvg(code)+'</div><textarea id="nCode" readonly>'+esc(code)+'</textarea><div class="row"><button id="nCopy">코드 복사</button><button id="nShare">공유</button></div>'+nameRow():'<p>방장 화면의 QR을 카메라로 스캔하거나, 받은 연결 코드를 붙여 넣으세요.</p>'+nameRow()+'<textarea id="nIn" placeholder="연결 코드"></textarea><div class="row"><button id="nScan">카메라로 QR 스캔</button></div><div class="row"><button id="nPasteI">붙여넣기</button><button id="nJoinGo">참가</button><button id="nBack">뒤로</button></div>')+(code?'<div class="row"><button id="nBack">처음으로</button></div>':'')}
+ if(NET.mode==='host'){const n=NET.count();
+  h+='<p class="'+(n?'ok':'')+'">'+(n?'참가자 '+n+'명 연결됨'+(inMenuNow()?' — 비행을 시작하면 모두 같은 설정으로 시작해요':''):'참가자를 기다리는 중')+' (최대 '+NET.max+'명)</p>'+people()+inviteBox()+diagBox()+
+  '<div class="row"><button id="nAdd">참가자 추가</button></div>'+(n?voiceBox():'')+nameRow()+'<div class="row"><button id="nDis">방 닫기</button><button id="nX">닫기</button></div>'}
+ else if(NET.mode==='guest'&&s==='open'){h+='<p class="ok">'+(inMenuNow()?'연결됨 — 방장이 비행을 시작하기를 기다리는 중':'연결됨 — 방장의 비행을 함께 보고 있어요')+'</p>'+people()+voiceBox()+nameRow()+'<p>방장이 기장이고 참가자는 객실에서 같은 기체를 타요.</p><div class="row"><button id="nDis">연결 끊기</button><button id="nX">닫기</button></div>'}
+ else if(NET.mode==='guest'&&s==='closed'){h+='<p style="color:#ff9b9b">연결이 끊겼어요.</p>'+diagBox()+'<p>방장 화면의 \'다시 연결\'로 새 QR을 만들게 하고 스캔하면 비행이 이어져요. 그동안 이 기기에서 계속 비행해도 돼요.</p><div class="row"><button id="nScan">카메라로 QR 스캔</button><button id="nPasteI">붙여넣기</button></div><textarea id="nIn" placeholder="연결 코드"></textarea><div class="row"><button id="nJoinGo">다시 연결</button><button id="nDis">나가기</button></div><div class="row"><button id="nX">이 기기에서 계속 비행</button></div>'}
+ else if(NET.mode==='guest'&&(view==='ans'||s==='wait'||s==='offer')){h+='<p>방장에게 아래 응답 코드를 보여 주세요. 방장이 카메라로 QR을 찍으면 코드가 텍스트로 나와요. 복사해서 방장 화면에 붙여 넣으면 연결돼요.</p>'+(acode?'<div class="qr">'+qrSvg(acode)+'</div>':'')+'<textarea id="nCode" readonly>'+esc(acode||'만드는 중…')+'</textarea><div class="row"><button id="nCopy">코드 복사</button><button id="nShare">공유</button></div>'+diagBox()+nameRow()+'<div class="row"><button id="nBack">처음으로</button></div>'}
+ else if(view==='join'){h+='<p>방장 화면의 QR을 카메라로 스캔하거나, 받은 연결 코드를 붙여 넣으세요.</p>'+nameRow()+'<textarea id="nIn" placeholder="연결 코드"></textarea><div class="row"><button id="nScan">카메라로 QR 스캔</button></div><div class="row"><button id="nPasteI">붙여넣기</button><button id="nJoinGo">참가</button></div><div class="row"><button id="nBack">뒤로</button></div>'}
  else if(view==='match'){h+='<p>방장과 맵 또는 기종이 달라요. 같은 설정으로 다시 열고 자동으로 이어 갈게요.</p><div class="row"><button id="nReopen">맞춰서 다시 열기</button><button id="nBack">뒤로</button></div>'}
- h+='<div class="msg'+(ok?' ok':'')+'" id="nMsg">'+esc(msg||ok||status())+'</div>';pn.innerHTML=h;bind()}
+ else{h+='<p>서버 없이 같은 Wi-Fi의 기기끼리 한 기체를 함께 타요(방장 1명 + 참가자 최대 '+NET.max+'명). 기종·제조사는 상관없어요. QR을 한 번씩 주고받아 연결해요. 시작 화면에서도 방을 만들 수 있어요.</p>'+nameRow()+'<div class="row"><button id="nHost">방 만들기 (기장)</button><button id="nJoin">참가하기 (승객)</button></div><div class="row"><button id="nX">닫기</button></div>'}
+ h+='<div class="msg'+(ok?' ok':'')+'" id="nMsg">'+esc(msg||ok||'')+'</div>';pn.innerHTML=h;bind()}
+async function invite(id){msg=ok='';inv={id:0,code:''};render();try{inv.code=id?await NET.reoffer(id):await NET.addPeer();inv.id=id||[...NET.peers.values()].filter(p=>p.code===inv.code).map(p=>p.id)[0]||0}catch(e){msg=e.message}render()}
+async function answerWith(t){msg=ok='';try{await NET.acceptAnswer(t);ok='연결 중…'}catch(e){msg=e.message}render()}
 function bind(){const on=(id,f)=>{const b=$(id);if(b)b.onclick=f};
- on('nX',close);on('nBack',()=>{NET.close();view='home';code='';msg=ok='';render()});
- on('nDis',()=>{NET.close();view='home';code='';msg=ok='';render()});
- on('nHost',async()=>{view='host';code='';msg=ok='';render();try{code=await NET.createRoom(meta())}catch(e){msg='방을 만들지 못했어요: '+e.message}render()});
- on('nJoin',()=>{view='guest';code='';msg=ok='';render()});
- on('nCopy',async()=>{ok=(await copy(code))?'복사했어요':'';msg=ok?'':'길게 눌러 직접 복사해 주세요';render()});
- on('nShare',()=>{if(navigator.share)navigator.share({text:code}).catch(()=>{});else{msg='이 브라우저는 공유를 지원하지 않아요 — 복사를 눌러 주세요';render()}});
+ on('nX',close);on('nBack',()=>{NET.close();view='home';acode='';inv={id:0,code:''};msg=ok='';render()});
+ on('nDis',()=>{NET.close();view='home';acode='';inv={id:0,code:''};msg=ok='';render()});
+ on('nHost',async()=>{view='home';msg=ok='';inv={id:0,code:''};render();try{inv.code=await NET.createRoom(meta());inv.id=1}catch(e){msg='방을 만들지 못했어요: '+e.message}render()});
+ on('nAdd',()=>invite(0));
+ on('nJoin',()=>{view='join';msg=ok='';render()});
+ on('nCopy',async()=>{const c=NET.mode==='host'?inv.code:acode;ok=(await copy(c))?'복사했어요':'';msg=ok?'':'길게 눌러 직접 복사해 주세요';render()});
+ on('nShare',()=>{const c=NET.mode==='host'?inv.code:acode;if(navigator.share)navigator.share({text:c}).catch(()=>{});else{msg='이 브라우저는 공유를 지원하지 않아요 — 복사를 눌러 주세요';render()}});
  on('nMic',async()=>{msg=ok='';try{await NET.setMic(NET.micState!=='on')}catch(e){msg=e.message}render()});
  {const v=$('nVol');if(v)v.oninput=()=>NET.setVolume(v.value/100)}
- on('nGo',async()=>{const t=normCode(($('nAns')||{}).value||'');msg=ok='';try{await NET.acceptAnswer(t);ok='연결 중…'}catch(e){msg=e.message}render()});
- on('nPasteA',async()=>{const t=normCode(await paste());if(/^FS[12][ra]/.test(t)&&$('nAns')){$('nAns').value=t;msg=ok='';try{await NET.acceptAnswer(t);ok='연결 중…'}catch(e){msg=e.message}render()}else{msg='붙여넣지 못했어요 — 칸을 길게 눌러 붙여 넣어 주세요';render()}});
+ on('nGo',()=>answerWith(normCode(($('nAns')||{}).value||'')));
+ on('nPasteA',async()=>{const t=normCode(await paste());if(/^FS[12][ra]/.test(t)){if($('nAns'))$('nAns').value=t;answerWith(t)}else{msg='붙여넣지 못했어요 — 칸을 길게 눌러 붙여 넣어 주세요';render()}});
  on('nPasteI',async()=>{const t=normCode(await paste());if(/^FS[12][zo]/.test(t)&&$('nIn')){$('nIn').value=t;joinWith(t)}else{msg='붙여넣지 못했어요 — 칸을 길게 눌러 붙여 넣어 주세요';render()}});
  on('nJoinGo',()=>joinWith(normCode(($('nIn')||{}).value||'')));
  on('nScan',async()=>{msg=ok='';let t='';try{t=normCode(await scanQR())}catch(e){msg=e.message;return render()}
-  if(/^FS[12][ra]/.test(t)&&NET.mode==='host'){try{await NET.acceptAnswer(t);ok='연결 중…'}catch(e){msg=e.message}render()}
-  else if(/^FS[12][zo]/.test(t)&&view==='guest'&&!code){joinWith(t)}
+  if(/^FS[12][ra]/.test(t)&&NET.mode==='host')answerWith(t);
+  else if(/^FS[12][zo]/.test(t)&&NET.mode!=='host')joinWith(t);
   else{msg='이 화면에서 쓸 수 없는 QR이에요';render()}});
- on('nFol',()=>{NETV.setFollow(!NETV.follow);render()});
+ on('nStun',()=>{NET.setStun(!NET.useStun());ok=NET.useStun()?'인터넷 경유를 켰어요 — 코드를 새로 만들어 다시 주고받으세요':'인터넷 경유를 껐어요 — 코드를 새로 만들어 다시 주고받으세요';render()});
+ pn.querySelectorAll('[data-fol]').forEach(b=>b.onclick=()=>{const id=+b.dataset.fol;NETV.setFollow(NETV.follow()===id?-1:id);render()});
+ pn.querySelectorAll('[data-re]').forEach(b=>b.onclick=()=>invite(+b.dataset.re));
+ pn.querySelectorAll('[data-kick]').forEach(b=>b.onclick=()=>{NET.drop(+b.dataset.kick);render()});
  {const nm=$('nName');if(nm)nm.oninput=()=>NETV.setName(nm.value)}
  on('nReopen',()=>{const m=pend.m;try{sessionStorage.setItem('fs_join',pend.code);localStorage.setItem('sim_ac',String(m.aci));localStorage.setItem('sim_map',String(m.size))}catch(e){}
   location.href=location.pathname+'?seed='+m.seed+'&size='+m.size})}
 let pend={};
-async function joinWith(t){msg=ok='';if(busy)return;busy=1;try{const m=await NET.peek(t);
+async function joinWith(t){msg=ok='';acode='';if(busy)return;busy=1;try{const m=await NET.peek(t);
   if(m.seed!==SEED||m.size!==MAPKEY||m.aci!==ACI){pend={m,code:t.replace(/\s+/g,'')};view='match';busy=0;return render()}
-  code=await NET.joinRoom(t);view='guest'}catch(e){msg='참가하지 못했어요: '+e.message}busy=0;render()}
-NET.on('mic',()=>{updateChip();if(pn.classList.contains('open'))render()});
-NET.on('state',()=>{updateChip();if(pn.classList.contains('open'))render()});
-NET.on('open',()=>{updateChip();if(pn.classList.contains('open')){render();const w=NET.mode==='guest'&&typeof inMenu!=='undefined'&&inMenu;if(!w)setTimeout(close,1200)}});
-NET.on('m:hello',()=>setTimeout(()=>{if(pn.classList.contains('open')&&NET.state==='open')close()},600));
-NETV.on(()=>{updateChip();if(pn.classList.contains('open')&&NET.state==='open'&&!document.activeElement.matches('#netPn input'))render()});
-NET.on('close',()=>{updateChip();msg='연결이 끊겼어요';if(pn.classList.contains('open'))render()});
-function updateChip(){const s=NET.state;if(s==='open'){chip.textContent='함께 비행 · '+NETV.me()+(NETV.peer?' + '+NETV.peer.name+' ('+NETV.where(NETV.peer)+')':'')+(NET.micState==='on'?' · 마이크 켜짐':'');chip.style.display='block'}else if(s==='wait'||s==='offer'){chip.textContent='함께 비행 · 연결 대기';chip.style.display='block'}else chip.style.display='none'}
+  acode=await NET.joinRoom(t);view='ans'}catch(e){msg='참가하지 못했어요: '+e.message}busy=0;render()}
+const R_=()=>{updateChip();if(pn.classList.contains('open')&&!(document.activeElement&&document.activeElement.matches&&document.activeElement.matches('#netPn input,#netPn textarea')))render()};
+NET.on('mic',R_);NET.on('state',R_);NET.on('peers',R_);NET.on('diag',R_);
+NET.on('open',id=>{if(NET.mode==='host'&&inv.id===id)inv={id:0,code:''};updateChip();if(pn.classList.contains('open')){render();const w=NET.mode==='guest'&&inMenuNow();if(!w&&!inMenuNow())setTimeout(()=>{if(NET.mode==='guest'||!NET.peers.size||![...NET.peers.values()].some(p=>p.state==='wait'))close()},1500)}});
+NET.on('m:hello',()=>setTimeout(()=>{if(pn.classList.contains('open')&&NET.state==='open'&&NET.mode==='guest')close()},600));
+NETV.on(R_);
+NET.on('close',o=>{updateChip();msg=NET.mode==='guest'?'':(o&&o.id>0?pname(o.id)+' 연결이 끊겼어요':'');if(NET.mode==='guest'&&o&&o.why!=='local'){pn.classList.remove('full');open()}else if(pn.classList.contains('open'))render()});
+function updateChip(){const s=NET.state;
+ if(NET.mode&&(s==='open'||(NET.mode==='host'&&NET.peers.size))){const n=NET.count(),names=NETV.list().filter(v=>NET.mode==='guest'||NET.peers.get(v.id)&&NET.peers.get(v.id).state==='open').map(v=>v.name).slice(0,3).join(', ');
+  chip.textContent='함께 비행 · '+NETV.me()+(names?' + '+names:'')+(NET.mode==='host'&&!n?' (대기)':'')+(NET.micState==='on'?' · 마이크 켜짐':'');chip.style.display='block'}
+ else if(NET.mode==='guest'&&s==='closed'){chip.textContent='함께 비행 · 연결 끊김 (눌러서 다시 연결)';chip.style.display='block'}
+ else if(s==='wait'||s==='offer'){chip.textContent='함께 비행 · 연결 대기';chip.style.display='block'}else chip.style.display='none'}
 chip.onclick=open;
 /* 진입점: 시작 메뉴 버튼 + 툴바 버튼 */
 {const home=document.querySelector('#menu [data-pg="home"]');if(home){const b=document.createElement('button');b.id='netMenuBtn';b.textContent='함께 비행 (멀티)';b.onclick=open;home.appendChild(b)}
  const tb=$('tb');if(tb){const b=document.createElement('button');b.id='tbnet';b.textContent='함께 비행';b.title='같은 Wi-Fi의 기기와 한 기체를 함께 (서버 없음)';b.onclick=open;tb.appendChild(b)}}
-/* 공유 링크(#fsc=연결코드)로 열린 경우: 전체 화면 참가 화면으로 바로 들어가 자동 참가한다 */
-try{const m=/^#fsc=(FS[12][zo]\.[\w\-]+)$/.exec(location.hash);if(m){history.replaceState(null,'',location.pathname+location.search);pn.classList.add('full');view='guest';open();joinWith(m[1])}}catch(e){}
+/* 공유 링크(#fsc=연결코드)로 열린 경우(옛 방식): 전체 화면 참가 화면으로 바로 들어가 자동 참가한다 */
+try{const m=/^#fsc=(FS[12][zo]\.[\w\-]+)$/.exec(location.hash);if(m){history.replaceState(null,'',location.pathname+location.search);pn.classList.add('full');view='join';open();joinWith(m[1])}}catch(e){}
 /* 다시 열린 뒤 자동 참가 */
-try{const j=sessionStorage.getItem('fs_join');if(j){sessionStorage.removeItem('fs_join');view='guest';pn.classList.add('full');open();joinWith(j)}}catch(e){}
+try{const j=sessionStorage.getItem('fs_join');if(j){sessionStorage.removeItem('fs_join');view='join';pn.classList.add('full');open();joinWith(j)}}catch(e){}
 })();

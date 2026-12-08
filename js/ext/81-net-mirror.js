@@ -10,7 +10,7 @@
 if(!window.NET||!NET.ok||typeof step!=='function'||typeof P==='undefined')return;
 const NUM=['fuel','fp','sp','trim','thr','flap','spl','rev','gt','brake','gT','pax','bd','bn','tgt','dep','ias','gl','sink'],
  FLG=['air','dead','ej','tail','fsys','hasTO','stall'],ARR=['n1','fire','cut','edead','wing','td','bot'],APK=['on','appr','altT','hdgT','spdT','vs'];
-const G=NET.G={on:0,buf:[],last:null,delay:130,hello:null,helloSent:0,sent:0};
+const G=NET.G={on:0,buf:[],last:null,delay:130,hello:null,hs:new Set(),sent:0};
 const fin=x=>typeof x==='number'&&isFinite(x);
 const r3=x=>Math.round(x*1000)/1000;
 /* ---------- 방장: 스냅샷 ---------- */
@@ -23,14 +23,16 @@ function snap(){const p=P.position,q=P.quaternion,v=st.v,s={};
  const o={p:[r3(p.x),r3(p.y),r3(p.z)],q:[r3(q.x),r3(q.y),r3(q.z),r3(q.w)],v:[r3(v.x),r3(v.y),r3(v.z)],s,a,c:[r3(ctl.p),r3(ctl.r),r3(ctl.y)],ls:typeof LS==='object'?LS:null};
  if(((++G.sent)%15)===1&&typeof SKT==='object')o.sk=[SKT.real?1:0,r3(SKT.h)];
  return o}
-function sendHello(){if(G.helloSent||typeof inMenu==='undefined'||inMenu||!st||!P)return;
- G.helloSent=1;NET.sendR('hello',{v:1,seed:SEED,size:MAPKEY,aci:ACI,cfg:{dep:CFG.dep,dst:CFG.dst,free:CFG.free?1:0,gate:CFG.gate|0,dgate:CFG.dgate|0,ring:CFG.ring|0},air:st.air?1:0})}
-setInterval(()=>{if(NET.mode!=='host'||!NET.open())return;sendHello();if(!G.helloSent||inMenu||!st||st.dead&&0)return;try{NET.sendF('S',snap())}catch(e){console.error('[net] snap',e)}},66);
-NET.on('open',()=>{G.helloSent=0;G.sent=0;G.buf.length=0;G.last=null});
+function sendHello(){if(typeof inMenu==='undefined'||inMenu||!st||!P)return;
+ for(const id of NET.openIds()){if(G.hs.has(id))continue;G.hs.add(id);
+  NET.sendR('hello',{v:1,seed:SEED,size:MAPKEY,aci:ACI,cfg:{dep:CFG.dep,dst:CFG.dst,free:CFG.free?1:0,gate:CFG.gate|0,dgate:CFG.dgate|0,ring:CFG.ring|0},air:st.air?1:0},id)}}
+setInterval(()=>{if(NET.mode!=='host'||!NET.open())return;sendHello();if(inMenu||!st)return;try{NET.sendF('S',snap())}catch(e){console.error('[net] snap',e)}},66);
+NET.on('open',id=>{if(NET.mode==='host')G.hs.delete(id);else{G.sent=0;G.buf.length=0;G.last=null}});
+NET.on('close',o=>{if(o&&NET.mode==='host')G.hs.delete(o.id)});
 /* ---------- 참가자: 받기 ---------- */
 NET.on('m:hello',h=>{if(NET.mode!=='guest'||!h||h.v!==1)return;
  if(h.seed!==SEED||h.size!==MAPKEY||h.aci!==ACI){NET.error='방장과 맵이나 기종이 달라요. 방장과 같은 설정으로 다시 열어 주세요.';NET.close();return}
- G.hello=h;G.on=1;startGuest(h)});
+ const fly=typeof inMenu!=='undefined'&&!inMenu&&G.hello&&G.hello.seed===h.seed;G.hello=h;G.on=1;if(!fly)startGuest(h);else try{toast('다시 연결됐어요','')}catch(e){}});
 NET.on('m:S',o=>{if(NET.mode!=='guest'||!o||!Array.isArray(o.p)||!Array.isArray(o.q)||!Array.isArray(o.v))return;
  for(const a of[o.p,o.q,o.v])for(const x of a)if(!fin(x))return;
  const b=G.buf;b.push({rt:performance.now(),p:o.p,q:o.q,v:o.v});if(b.length>40)b.splice(0,b.length-40);G.last=o;
@@ -57,8 +59,8 @@ function startGuest(h){const $=id=>document.getElementById(id),c=h.cfg||{},air=h
  set('mFree',c.dep);set('mDep',c.dep);set('mSt',air);set('pSt',air);set('mG',c.gate);set('pG',c.gate);set('pG2',c.dgate);set('mDst',c.dst);set('mRing',c.ring);
  if(typeof inMenu!=='undefined'&&inMenu&&typeof loadStart==='function'){const m=$('menu');loadStart(!!c.free)}
  setTimeout(()=>{if(window.CABV&&!CABV.on){const b=$('tbcab');if(b)b.click()}},4500)}
-NET.on('close',()=>{if(NET.mode==='guest'&&G.on){G.on=0;try{toast('연결이 끊겼어요 — 이 기기에서 계속 비행합니다','w')}catch(e){}}});
-NET.on('state',s=>{if(s==='idle'){G.on=0;G.helloSent=0}});
+NET.on('close',()=>{if(NET.mode==='guest'&&G.on){G.on=0;try{toast('연결이 끊겼어요 — 다시 연결하거나 이 기기에서 계속 비행해요','w')}catch(e){}}});
+NET.on('state',s=>{if(s==='idle'){G.on=0;G.hs.clear()}});
 /* ---------- 참가자 쪽에서 건너뛰는 것 ---------- */
 const isG=()=>NET.mode==='guest'&&G.on;
 {const s0=step;window.step=step=function(dt){return isG()?guestStep(dt):s0.apply(this,arguments)}}
