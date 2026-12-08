@@ -42,6 +42,8 @@ let nb=null;function squelch(vol){try{if(typeof snd==='undefined'||snd.mute||!sn
 const s0=say;let ka=0;
 // iOS/iPadOS(WebKit): 고른 개별 음성이 조용히 실패하는 경우가 있어(칙 소리만 나고 목소리 없음) 영어는 시스템 기본 음성(en-US)으로 읽는다
 const IOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+try{window.__ttsMode=+(localStorage.getItem('sim_ttsmode')||0)||0}catch(e){window.__ttsMode=0}
+window.__ttsNext=()=>{window.__ttsMode=((window.__ttsMode||0)+1)%3;try{localStorage.setItem('sim_ttsmode',window.__ttsMode)}catch(e){}console.warn('[TTS] 방식 전환 →',window.__ttsMode)};
 window.say=say=function(t,gap,pr,o){let x=t;const ko=HANGUL.test(String(t));
  if(!ko&&!/^\d+$/.test(String(t)))x=fix(t);
  if(ko&&TTSV.ko){o=Object.assign({},o||{},{voice:TTSV.ko,rate:(o&&o.rate)||1.02,pitch:1})}
@@ -62,7 +64,7 @@ console.info('[TTS] voices',TTSV.en.slice(0,5).map(v=>v.name),'ko',TTSV.ko&&TTSV
  // 진짜 발화가 한 번 시작할 때까지는 입력이 있을 때마다(최대 1.5초 간격) 다시 푼다.
  const unlock=()=>{if(window.__ttsOk)return;const n=performance.now();if(n-lastU<350)return;lastU=n;
   try{if(SS.paused)SS.resume()}catch(e){}
-  try{const u=new SpeechSynthesisUtterance('a');u.volume=.01;u.rate=2;u.lang='en-US';u.__un=1;SS.speak(u)}catch(e){}
+  // (예전에는 여기서 음량 0.01 짜리 'a' 를 읽혔으나, iOS 에서 그 발화가 시작만 하고 끝나지 않아 엔진 큐를 막았다 → 발화는 하지 않는다)
   try{if(typeof snd!=='undefined'&&snd.c&&snd.c.state==='suspended')snd.c.resume()}catch(e){}};
  // 주의: pointerdown/touchstart 는 '사용자 활성화'로 인정되지 않는다(touchend·click·keydown 만 인정) → 그 이벤트에서만 푼다
  ['touchend','click','keydown'].forEach(t=>addEventListener(t,unlock,{capture:true,passive:true}));
@@ -76,11 +78,14 @@ console.info('[TTS] voices',TTSV.en.slice(0,5).map(v=>v.name),'ko',TTSV.ko&&TTSV
     u.addEventListener('error',e=>{if(e&&(e.error==='canceled'||e.error==='interrupted'))return;if(!started)retry(e&&e.error)});
     setTimeout(()=>{if(!started&&!SS.speaking&&!SS.paused){try{SS.cancel()}catch(e){}retry('no start')}},2500)}}catch(e){}
   window.__ttsLast=performance.now();
+  // iOS: 기본 음성(0) → 영어(미국) 음성 지정(1) → Samantha/Siri/Alex 지정(2) 순으로, 발화가 시작/종료되지 않으면 다음 방식으로 넘어가고 기기에 기억한다
+  if(IOS&&u&&!u.__rt&&!u.__md){u.__md=1;const m=window.__ttsMode;if(m===1||m===2){try{const L=SS.getVoices()||[];let v=L.find(x=>/^en[-_]US/i.test(x.lang)&&x.localService)||L.find(x=>/^en/i.test(x.lang));
+    if(m===2)v=L.find(x=>/samantha|siri|alex/i.test(x.name))||v;if(v){u.voice=v;u.lang=v.lang}}catch(e){}}}
   if(window.__ttsTrack)window.__ttsTrack(u);
   try{if(SS.paused)SS.resume()}catch(e){}
   if(IOS&&u&&!u.__un&&u.text&&u.text.trim().length>1&&!u.__ns){u.__ns=1;let st_=0;u.addEventListener('start',()=>{st_=1;window.__ttsOk=true});
    // 4초 안에 시작하지 않으면 조용히 버려진 것 → 끝난 것으로 처리해 관제 큐를 계속 진행하고, 다음 터치 때 다시 읽는다
-   setTimeout(()=>{if(st_||u.__tr===2)return;u.__tr=2;window.__ttsOk=false;window.__ttsPend={text:u.text,rate:u.rate,pitch:u.pitch,t:performance.now()};
+   setTimeout(()=>{if(st_||u.__tr===2)return;u.__tr=2;try{window.__ttsNext()}catch(e){}window.__ttsOk=false;window.__ttsPend={text:u.text,rate:u.rate,pitch:u.pitch,t:performance.now()};
     if(!window.__ttsHint){window.__ttsHint=1;try{toast('음성이 막혀 있어요 — 화면을 한 번 터치하면 재생돼요','w')}catch(e){}}
     try{cn0()}catch(e){}const f=u.onend;u.onend=null;u.onerror=null;try{f&&f.call(u,new Event('end'))}catch(e){}},4000)}
   // iOS: 사용자 입력 없이 시작한 발화는 'not-allowed' 로 거부될 수 있다 → 가장 최근 발화를 보관했다가 다음 터치/키 입력 때 읽는다.
@@ -99,9 +104,12 @@ console.info('[TTS] voices',TTSV.en.slice(0,5).map(v=>v.name),'ko',TTSV.ko&&TTSV
     → iOS 에서는 speaking/pending 을 직접 센 값으로 바꾸고, 끝 신호가 없으면 글자 수에 비례한 시간 뒤 강제로 끝낸다. */
  if(IOS){const act=window.__ttsAct=new Set();
   try{Object.defineProperty(SS,'speaking',{configurable:true,get(){return act.size>0}});Object.defineProperty(SS,'pending',{configurable:true,get(){return false}})}catch(e){}
+  // 우리가 추적하지 않는 발화(예: 시작만 하고 끝나지 않은 것)가 엔진을 3초 넘게 붙잡고 있으면 cancel() 로 풀어 준다
+  {let stuck=0;setInterval(()=>{let nsp=false;try{nsp=!!Object.getOwnPropertyDescriptor(SpeechSynthesis.prototype,'speaking').get.call(SS)}catch(e){}
+    if(nsp&&act.size===0){if(++stuck>=3){stuck=0;console.warn('[TTS] 방치된 발화 → cancel');try{cn0()}catch(e){}}}else stuck=0},1000)}
   window.__ttsTrack=u=>{if(!u||u.__tr||u.__un||!u.text||!String(u.text).trim())return;u.__tr=1;act.add(u);let done=0,w=0;
    const fin=()=>{if(done)return;done=1;act.delete(u);clearTimeout(w)};u.addEventListener('end',fin);u.addEventListener('error',fin);
-   w=setTimeout(()=>{if(done)return;fin();console.warn('[TTS] 끝 신호 없음 → 강제 종료');try{cn0()}catch(e){}const f=u.onend;u.onend=null;u.onerror=null;try{f&&f.call(u,new Event('end'))}catch(e){}},4000+String(u.text).length*140)}}}
+   w=setTimeout(()=>{if(done)return;fin();console.warn('[TTS] 끝 신호 없음 → 강제 종료');try{window.__ttsNext()}catch(e){}try{cn0()}catch(e){}const f=u.onend;u.onend=null;u.onerror=null;try{f&&f.call(u,new Event('end'))}catch(e){}},4000+String(u.text).length*140)}}}
 
 /* ---- iOS: 관제 응답을 '터치 안에서' 바로 만들고 말하기 ----
    iOS 는 터치/클릭/키 입력 처리 도중에 부른 speak() 만 소리를 낸다. 관제 응답은 원래 0.9~1.6초 타이머(ATCManager.later) 뒤에 만들어져
@@ -114,6 +122,5 @@ if(IOS&&window.ATCManager&&typeof ATCManager.later==='function'){
  const l0=ATCManager.later;
  ATCManager.later=function(f){
   if(!gest)return l0.apply(this,arguments);
-  try{const n=2+(Math.random()<.5?0:1),u=new SpeechSynthesisUtterance(Array(n).fill('ready').join('. ')+'.');u.volume=0;u.rate=1;u.lang='en-US';u.__un=1;SS.speak(u)}catch(e){}
   clearTimeout(this._pend);try{f()}catch(e){console.error(e)}}}
 })();

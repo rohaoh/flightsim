@@ -12,7 +12,7 @@ function draw(){box.textContent=open?L.join('\n'):'[진단 접힘 - 누르면 �
 box.addEventListener('click',e=>{open=!open;draw();e.stopPropagation()});
 if(!SS){log('speechSynthesis 없음');return}
 const nat=n=>{try{return Object.getOwnPropertyDescriptor(SpeechSynthesis.prototype,n).get.call(SS)}catch(e){return'?'}};
-const ver=()=>'v='+(SS.getVoices()||[]).length+' nat(sp='+(nat('speaking')?1:0)+',pe='+(nat('pending')?1:0)+',pa='+(nat('paused')?1:0)+') ctx='+((window.snd&&snd.c&&snd.c.state)||'-')+' mute='+(window.snd&&snd.mute?1:0)+' ok='+(window.snd&&snd.ok?1:0);
+const ver=()=>'mode='+(window.__ttsMode||0)+' v='+(SS.getVoices()||[]).length+' nat(sp='+(nat('speaking')?1:0)+',pe='+(nat('pending')?1:0)+',pa='+(nat('paused')?1:0)+') ctx='+((window.snd&&snd.c&&snd.c.state)||'-')+' mute='+(window.snd&&snd.mute?1:0)+' ok='+(window.snd&&snd.ok?1:0);
 log('진단 시작 UA='+ua()+' '+ver());
 const sp0=SS.speak.bind(SS);
 SS.speak=function(u){try{const id=Math.random().toString(36).slice(2,5),tx=String(u.text).slice(0,22);
