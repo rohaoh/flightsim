@@ -24,6 +24,7 @@ css.textContent=`[data-ic="more"]{--m:url("data:image/svg+xml,${encodeURICompone
 document.head.appendChild(css);
 const more=document.createElement('button');more.id='tbmore';more.className='keep';more.title='더보기 — 배치·HUD·계기·기체등·줌·그래픽·MCDU·날씨·지상 조업 등';more.dataset.ic='more';
 const pan=document.createElement('div');pan.id='tbpanel';
+const ib=tb.insertBefore;tb.insertBefore=function(n,ref){return ref&&ref.parentNode!==tb?tb.appendChild(n):ib.call(tb,n,ref)};
 tb.after(pan);tb.appendChild(more);
 const label=b=>{if(!b.textContent.trim()||b.classList.contains('ico')&&!/\S{2,}/.test(b.textContent)){const t=(b.title||'').replace(/\s*[\(—].*$/,'').trim();if(t){b.dataset.lbl=t;if(!b.textContent.trim())b.textContent=t}}};
 function sweep(){for(const b of [...tb.children]){if(b.tagName!=='BUTTON'||KEEP.has(b.id)||b.classList.contains('keep'))continue;label(b);pan.appendChild(b)}badge()}
