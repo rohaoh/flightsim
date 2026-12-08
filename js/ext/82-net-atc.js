@@ -23,7 +23,7 @@ function snapA(){const o={};for(const k of KEYS)o[k]=T[k];
  const cp=x=>x?JSON.parse(JSON.stringify(x,(k,v)=>typeof v==='function'?undefined:v)):null;
  o.clearance=cp(T.clearance);o.pending=cp(T.pending);o.handoff=cp(T.handoff);return o}
 setInterval(()=>{if(!isH())return;try{const o=snapA(),j=JSON.stringify(o);if(j!==lastS){lastS=j;NET.sendR('As',o)}}catch(e){}},1000);
-NET.on('open',()=>{lastS='';if(NET.mode!=='host')return;try{NET.sendR('Ah',T.log.slice(-40).map(m=>({f:m.from,x:String(m.text||'').slice(0,400),s:m.stn})))}catch(e){}});
+NET.on('open',id=>{lastS='';if(NET.mode!=='host')return;try{NET.sendR('Ah',T.log.slice(-40).map(m=>({f:m.from,x:String(m.text||'').slice(0,400),s:m.stn})),id)}catch(e){}});
 /* ---- 참가자: 받기 ---- */
 const speakPri=t=>/negative|hold position|unable|incursion|stop/i.test(t)?3:/cleared|taxi to|contact|climb|heading|hold short/i.test(t)?2:1;
 function add(m,speak){if(!m||typeof m.x!=='string'||typeof m.f!=='string')return;remote=1;try{const e=_push(m.f,m.x,m.s);
