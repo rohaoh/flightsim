@@ -15,6 +15,7 @@ NET.on('m:W',(o,from)=>{if(!o||typeof o.s!=='number')return;let r=R.get(from);if
  r.s=o.s|0;r.t=performance.now();if(r.s>0&&isFinite(o.x)&&isFinite(o.z)){if(!r.init){r.x=o.x;r.z=o.z;r.y=o.y||0;r.init=1}r.tx=o.x;r.tz=o.z;r.ty=o.y||0}});
 const gone=id=>{const r=R.get(id);if(r&&r.g){r.g.parent&&r.g.parent.remove(r.g);r.g=null}R.delete(id)};
 NET.on('close',o=>{if(!o||o.id==null||o.id<0)for(const id of [...R.keys()])gone(id);else gone(o.id)});
+NET.on('swap',()=>{for(const id of [...R.keys()])gone(id)});
 NET.on('m:Lv',o=>{if(o&&typeof o.id==='number')gone(o.id)});
 function tag(name){const c=document.createElement('canvas');c.width=256;c.height=64;const x=c.getContext('2d');x.fillStyle='rgba(8,14,22,.78)';x.fillRect(0,8,256,48);x.strokeStyle='#7dd3fc';x.lineWidth=2;x.strokeRect(1,9,254,46);x.fillStyle='#e6f6ff';x.font='bold 28px system-ui,sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(name,128,33);
  const t=new THREE.CanvasTexture(c);const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:t,depthTest:false,transparent:true}));sp.scale.set(.62,.155,1);sp.position.y=2.0;sp.renderOrder=999;return sp}

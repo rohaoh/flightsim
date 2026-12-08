@@ -25,8 +25,8 @@ function snap(){const p=P.position,q=P.quaternion,v=st.v,s={};
  return o}
 function sendHello(){if(typeof inMenu==='undefined'||inMenu||!st||!P)return;
  for(const id of NET.openIds()){if(G.hs.has(id))continue;G.hs.add(id);
-  NET.sendR('hello',{v:1,seed:SEED,size:MAPKEY,aci:ACI,cfg:{dep:CFG.dep,dst:CFG.dst,free:CFG.free?1:0,gate:CFG.gate|0,dgate:CFG.dgate|0,ring:CFG.ring|0},air:st.air?1:0},id)}}
-setInterval(()=>{if(NET.mode!=='host'||!NET.open())return;if(typeof inMenu!=='undefined'&&inMenu){G.hs.clear();return}sendHello();if(inMenu||!st)return;try{NET.sendF('S',snap())}catch(e){console.error('[net] snap',e)}},66);
+  NET.sendR('hello',{v:1,seed:SEED,size:MAPKEY,aci:ACI,cfg:G.keepCfg||{dep:CFG.dep,dst:CFG.dst,free:CFG.free?1:0,gate:CFG.gate|0,dgate:CFG.dgate|0,ring:CFG.ring|0},air:st.air?1:0},id)}}
+setInterval(()=>{if(NET.mode!=='host'||!NET.open())return;if(typeof inMenu!=='undefined'&&inMenu){G.hs.clear();G.keepCfg=null;return}sendHello();if(inMenu||!st)return;try{NET.sendF('S',snap())}catch(e){console.error('[net] snap',e)}},66);
 NET.on('open',id=>{if(NET.mode==='host')G.hs.delete(id);else{G.sent=0;G.buf.length=0;G.last=null}});
 NET.on('close',o=>{if(o&&NET.mode==='host')G.hs.delete(o.id)});
 /* ---------- 참가자: 받기 ---------- */

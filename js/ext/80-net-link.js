@@ -12,8 +12,8 @@
  `?nonet` 로 끈다. */
 (function(){'use strict';
 if(/[?&]nonet/.test(location.search)||typeof RTCPeerConnection==='undefined'){window.NET={ok:0};return}
-const NET=window.NET={ok:1,mode:null,state:'idle',peers:new Map(),id:0,room:'',meta:null,h:{},max:3,vol:1,mic:null,micState:'off',t0:0,diag:null};
-NET.RELAY=new Set(['V','W','Ch']);
+const NET=window.NET={ok:1,mode:null,state:'idle',peers:new Map(),mesh:new Map(),id:0,room:'',meta:null,h:{},max:3,vol:1,mic:null,micState:'off',t0:0,diag:null};
+NET.RELAY=new Set(['V','W','Ch','Sg']);
 NET.speaking=new Set();NET.rtt={};
 NET.emitHO=()=>emit('peers');
 const emit=(n,a,b)=>{for(const f of NET.h[n]||[])try{f(a,b)}catch(e){console.error('[net]',n,e)}};
@@ -60,24 +60,25 @@ NET.diagnose=p=>{const L=(p.lc||[]).map(x=>x[1]),R=(p.rc||[]).map(x=>x[1]),ml=a=
  return out.join(' ')};
 /* ---- 참가자 자리(peer) ---- */
 const iceCfg=()=>({iceServers:NET.useStun()?[{urls:'stun:stun.l.google.com:19302'}]:[]});
-function mkPeer(id){const old=NET.peers.get(id);if(old)killPeer(old,1);
- const pc=new RTCPeerConnection(iceCfg()),p={id,pc,fast:null,rel:null,open:0,state:'offer',lc:[],rc:[],code:'',dead:0,gt:0,wd:0,diag:''};NET.peers.set(id,p);
+function mkPeer(id,mesh){const M=mesh?NET.mesh:NET.peers,old=M.get(id);if(old)killPeer(old,1);
+ const pc=new RTCPeerConnection(iceCfg()),p={id,pc,fast:null,rel:null,open:0,state:'offer',lc:[],rc:[],code:'',dead:0,gt:0,wd:0,diag:'',mesh:mesh?1:0};M.set(id,p);
  pc.ontrack=e=>onTrack(p,e);pc.onconnectionstatechange=()=>connState(p);return p}
 function killPeer(p,quiet){p.dead=1;clearTimeout(p.gt);clearTimeout(p.wd);try{if(p.fast)p.fast.onclose=null;if(p.rel)p.rel.onclose=null;p.pc.close()}catch(e){}
  try{if(p.ael){p.ael.srcObject=null;p.ael.remove();p.ael=null}}catch(e){}try{if(p.src)p.src.disconnect();if(p.dst)p.dst.disconnect()}catch(e){}p.src=p.dst=null;p.open=0;if(!quiet)hubMix()}
 function aggState(){let s='idle';if(NET.mode==='host'){let any=0,w=0;for(const p of NET.peers.values()){if(p.state==='open')any=1;else if(p.state==='offer'||p.state==='wait')w=1}s=any?'open':w?'wait':NET.peers.size?'closed':'idle'}
  else if(NET.mode==='guest'){const p=NET.peers.get(0);s=p?p.state:'idle'}setState(s)}
-function lose(p,why){if(p.dead&&p.state==='closed')return;const was=p.open||p.state==='wait';killPeer(p);if(!was)return;p.state='closed';
+function lose(p,why){if(p.mesh){if(p.dead)return;killPeer(p);p.state='closed';if(NET.mesh.get(p.id)===p)NET.mesh.delete(p.id);emit('mclose',{id:p.id,why});return}
+ if(p.dead&&p.state==='closed')return;const was=p.open||p.state==='wait';killPeer(p);if(!was)return;p.state='closed';
  if(why==='failed'||!p.open)p.diag=NET.diagnose(p);p.why=why;aggState();emit('close',{id:p.id,why,diag:p.diag});emit('peers')}
 function connState(p){if(p.dead)return;const s=p.pc.connectionState;clearTimeout(p.gt);
  if(s==='disconnected')p.gt=setTimeout(()=>lose(p,'disconnected'),8000);else if(s==='failed'||s==='closed')lose(p,s)}
 function watch(p,ms){clearTimeout(p.wd);p.wd=setTimeout(()=>{if(!p.dead&&!p.open&&p.state==='wait'){p.diag=NET.diagnose(p);NET.diag={id:p.id,text:p.diag};emit('diag',NET.diag)}},ms)}
 function wire(p,ch){ch.binaryType='arraybuffer';
- ch.onopen=()=>{if(p.dead||p.open||!p.fast||!p.rel||p.fast.readyState!=='open'||p.rel.readyState!=='open')return;p.open=1;p.state='open';p.diag='';NET.diag=null;clearTimeout(p.wd);NET.t0=performance.now();aggState();if(NET.mode==='host')hubPeerOpen(p);emit('open',p.id);emit('peers')};
+ ch.onopen=()=>{if(p.dead||p.open||!p.fast||!p.rel||p.fast.readyState!=='open'||p.rel.readyState!=='open')return;p.open=1;p.state='open';if(p.mesh){clearTimeout(p.wd);emit('mopen',p.id);return}p.diag='';NET.diag=null;clearTimeout(p.wd);NET.t0=performance.now();aggState();if(NET.mode==='host')hubPeerOpen(p);emit('open',p.id);emit('peers')};
  ch.onclose=()=>{if(p.open)lose(p,'channel')};
  ch.onmessage=e=>{const d=e.data;if(typeof d!=='string'||d.length>65536)return;let o;try{o=JSON.parse(d)}catch(_){return}if(!o||typeof o.t!=='string')return;
-  if(NET.mode==='host'&&NET.RELAY.has(o.t)){const s=JSON.stringify({t:o.t,d:o.d,f:p.id});for(const q of NET.peers.values())if(q!==p&&q.open&&q.rel&&q.rel.readyState==='open')try{q.rel.send(s)}catch(_){}}
-  const from=NET.mode==='host'?p.id:(typeof o.f==='number'?o.f:0);emit('msg',o,from);emit('m:'+o.t,o.d,from)}}
+  if(NET.mode==='host'&&!p.mesh&&NET.RELAY.has(o.t)){const s=JSON.stringify({t:o.t,d:o.d,f:p.id});for(const q of NET.peers.values())if(q!==p&&q.open&&q.rel&&q.rel.readyState==='open')try{q.rel.send(s)}catch(_){}}
+  const from=NET.mode==='host'||p.mesh?p.id:(typeof o.f==='number'?o.f:0);emit('msg',o,from);emit('m:'+o.t,o.d,from)}}
 const gather=pc=>new Promise(res=>{if(pc.iceGatheringState==='complete')return res();const f=()=>{if(pc.iceGatheringState==='complete'){pc.removeEventListener('icegatheringstatechange',f);res()}};pc.addEventListener('icegatheringstatechange',f);setTimeout(res,3500)});
 /* ---- 방장: 방 만들기 / 참가자 자리 열기 ---- */
 NET.createRoom=async meta=>{NET.close(true);NET.mode='host';NET.id=0;NET.meta=meta||{};NET.room=rid();return NET.addPeer()};
@@ -99,10 +100,39 @@ NET.joinRoom=async code=>{const o=await decode(code);NET.close(true);NET.mode='g
  pc.ondatachannel=e=>{const ch=e.channel;if(ch.label==='f')p.fast=ch;else p.rel=ch;wire(p,ch);if(ch.readyState==='open')ch.onopen()};
  setState('offer');await pc.setRemoteDescription({type:'offer',sdp:o.sdp});for(const t of pc.getTransceivers())if(t.receiver&&t.receiver.track&&t.receiver.track.kind==='audio')try{t.direction='sendrecv'}catch(e){}
  await pc.setLocalDescription(await pc.createAnswer());await gather(pc);const a=pack(pc.localDescription.sdp,null,NET.id,NET.room);p.lc=a.c;p.state='wait';aggState();watch(p,25000);emit('peers');return enc2('a',a)};
+
+/* ---- 참가자끼리 직접 연결(메쉬): 방장 이전을 위해 미리 열어 둔다. 신호(SDP)는 방장 중계('Sg')로 주고받는다 ---- */
+async function meshNew(id,offer){const p=mkPeer(id,1),pc=p.pc;p.state='wait';p.wd=setTimeout(()=>{if(!p.dead&&!p.open)lose(p,'timeout')},25000);
+ if(offer){pc.addTransceiver('audio',{direction:'sendrecv'});p.fast=pc.createDataChannel('f',{ordered:false,maxRetransmits:0});p.rel=pc.createDataChannel('r');wire(p,p.fast);wire(p,p.rel)}
+ else pc.ondatachannel=e=>{const ch=e.channel;if(ch.label==='f')p.fast=ch;else p.rel=ch;wire(p,ch);if(ch.readyState==='open')ch.onopen()};
+ return p}
+NET.meshOffer=async id=>{const p=await meshNew(id,1),pc=p.pc;await pc.setLocalDescription(await pc.createOffer());await gather(pc);return pc.localDescription.sdp};
+NET.meshAnswer=async(id,sdp)=>{const p=await meshNew(id,0),pc=p.pc;await pc.setRemoteDescription({type:'offer',sdp});for(const t of pc.getTransceivers())if(t.receiver&&t.receiver.track&&t.receiver.track.kind==='audio')try{t.direction='sendrecv'}catch(e){}
+ await pc.setLocalDescription(await pc.createAnswer());await gather(pc);return pc.localDescription.sdp};
+NET.meshAccept=async(id,sdp)=>{const p=NET.mesh.get(id);if(!p||p.dead||p.open)return;await p.pc.setRemoteDescription({type:'answer',sdp})};
+NET.meshIds=()=>[...NET.mesh.values()].filter(p=>p.open).map(p=>p.id);
+NET.sendM=(id,t,d)=>{const p=NET.mesh.get(id);return !!(p&&p.open&&snd(p.rel,JSON.stringify({t,d})))};
+/* ---- 방장 교체: 방장(id 0)과 k 번 참가자가 자리를 맞바꾼다(dead 면 방장은 이미 없고 k 가 0 이 된다). 연결은 그대로 두고 이름표·역할만 바꾼다 ---- */
+NET.swapHub=(k,dead)=>{const me=NET.id,all=[...NET.peers.values(),...NET.mesh.values()],was=NET.mode;
+ const ren=r=>dead?(r===k?0:r):(r===0?k:r===k?0:r),nid=dead?(me===k?0:me):(me===0?k:me===k?0:me);
+ if(was==='host')for(const p of all){try{if(p.src)p.src.disconnect();if(p.dst)p.dst.disconnect()}catch(e){}p.src=p.dst=null;try{const t=audioTr(p);if(t&&t.sender)t.sender.replaceTrack(null).catch(()=>{})}catch(e){}}
+ try{if(VX.micSrc)VX.micSrc.disconnect()}catch(e){}VX.micSrc=VX.micGain=VX.micAn=null;
+ NET.peers.clear();NET.mesh.clear();
+ for(const p of all){if(dead&&p.id===0){killPeer(p,1);continue}if(p.dead)continue;p.id=ren(p.id);p.mesh=(nid!==0&&p.id!==0)?1:0;(p.mesh?NET.mesh:NET.peers).set(p.id,p)}
+ NET.id=nid;NET.mode=nid===0?'host':'guest';NET.speaking=new Set();NET.rtt={};
+ for(const p of NET.peers.values()){const t=audioTr(p);if(t&&!p.stream&&t.receiver.track)p.stream=new MediaStream([t.receiver.track]);if(p.ael)p.ael.muted=false}
+ for(const p of NET.mesh.values())if(p.ael)p.ael.muted=true;
+ if(NET.mode==='host'){const c=ctxGet();if(c){for(const p of NET.peers.values())if(p.open)hubPeerOpen(p);
+   if(NET.mic){try{VX.micSrc=c.createMediaStreamSource(NET.mic);VX.micGain=c.createGain();VX.micGain.gain.value=NET.micState==='on'?1:0;VX.micSrc.connect(VX.micGain);VX.micAn=c.createAnalyser();VX.micAn.fftSize=1024;VX.micSrc.connect(VX.micAn);hubMix()}catch(e){}}}}
+ else{const p0=NET.peers.get(0);for(const p of NET.mesh.values()){try{const t=audioTr(p);if(t)t.sender.replaceTrack(null).catch(()=>{})}catch(e){}}
+  if(p0&&NET.mic){const t=audioTr(p0);if(t){try{t.direction='sendrecv'}catch(e){};t.sender.replaceTrack(NET.mic.getAudioTracks()[0]).catch(()=>{})}}
+  if(p0&&p0.ael)unlockAudio(p0.ael)}
+ aggState();emit('swap',{k,dead:!!dead,was,me:NET.id});emit('peers');
+ if(NET.mode==='host'){for(const p of NET.peers.values())if(p.open)emit('open',p.id)}else{const p0=NET.peers.get(0);if(p0&&p0.open)emit('open',0)}};
 /* ---- 닫기 ---- */
 NET.close=quiet=>{try{if(NET.mic){NET.mic.getTracks().forEach(t=>t.stop());NET.mic=null;NET.micState='off'}}catch(e){}
  try{if(VX.micSrc)VX.micSrc.disconnect()}catch(e){}VX.micSrc=VX.micGain=null;
- const was=NET.state==='open';for(const p of NET.peers.values())killPeer(p,1);NET.peers.clear();
+ const was=NET.state==='open';for(const p of NET.peers.values())killPeer(p,1);NET.peers.clear();for(const p of NET.mesh.values())killPeer(p,1);NET.mesh.clear();
  if(!quiet){NET.mode=null;NET.diag=null;setState('idle');if(was)emit('close',{id:-1,why:'local'})}else{NET.state='idle'}emit('peers')};
 /* ---- 보내기 ---- */
 const snd=(ch,s)=>{if(!ch||ch.readyState!=='open')return false;try{ch.send(s);return true}catch(e){return false}};

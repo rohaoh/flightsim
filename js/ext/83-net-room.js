@@ -62,9 +62,10 @@ function people(){let h='';const fol=NETV.follow();
    const st_=p.state==='open'?(NET.HO&&NET.HO.to===i?' <span style="color:#5dff8a">조종 중</span>':''):p.state==='closed'?' <span style="color:#ff9b9b">끊김</span>':' <span style="color:#ffd34d">연결 중…</span>';
    h+=row(i,pname(i),p.state==='open'?NETV.peers.get(i):null,st_);
    if(p.state==='closed')h+='<div class="row"><button data-re="'+i+'">'+esc(pname(i))+' 다시 연결</button><button data-kick="'+i+'">자리 비우기</button></div>';
-   else if(p.state==='open')h+='<div class="row" style="margin:0 0 6px;align-items:center"><select data-role="'+i+'" style="flex:0 0 auto;min-height:30px;min-width:84px">'+NETV.ROLES.map(r=>'<option'+(NETV.roleOf(i)===r?' selected':'')+'>'+r+'</option>').join('')+'</select>'+(NET.HO&&NET.HO.to===i?'<button data-ho="'+i+'" style="min-height:30px">조종권 회수'+(NET.HO.mode==='eng'?' (스로틀·버튼)':'')+'</button>':'<button data-ho="'+i+'" style="min-height:30px">조종권 넘기기</button><button data-hoe="'+i+'" style="min-height:30px">스로틀·버튼만</button>')+'<button data-kick="'+i+'" style="min-height:30px">내보내기</button></div>'}}
+   else if(p.state==='open')h+='<div class="row" style="margin:0 0 6px;align-items:center"><select data-role="'+i+'" style="flex:0 0 auto;min-height:30px;min-width:84px">'+NETV.ROLES.map(r=>'<option'+(NETV.roleOf(i)===r?' selected':'')+'>'+r+'</option>').join('')+'</select>'+(NET.HO&&NET.HO.to===i?'<button data-ho="'+i+'" style="min-height:30px">조종권 회수'+(NET.HO.mode==='eng'?' (스로틀·버튼)':'')+'</button>':'<button data-ho="'+i+'" style="min-height:30px">조종권 넘기기</button><button data-hoe="'+i+'" style="min-height:30px">스로틀·버튼만</button>')+'<button data-hub="'+i+'" style="min-height:30px">방장 넘기기</button><button data-kick="'+i+'" style="min-height:30px">내보내기</button></div>'}}
  else{for(const v of NETV.list())h+=row(v.id,v.name,v,NET.HO&&NET.HO.to===v.id?' <span style="color:#5dff8a">조종 중</span>':'');if(NET.HO&&NET.HO.me)h+='<div class="row"><button id="nGive">조종권 반납</button></div>'}
- return h}
+
+ return h+(window.NETM?NETM.note():'')}
 function inviteBox(){if(!inv.code)return '';return '<p>새 참가자: 앱의 \'참가하기\'에서 \'카메라로 QR 스캔\'으로 이 QR을 찍게 하세요. 코드 글자를 직접 보내도 돼요.</p><div class="qr">'+qrSvg(inv.code)+'</div><textarea id="nCode" readonly>'+esc(inv.code)+'</textarea><div class="row"><button id="nCopy">코드 복사</button><button id="nShare">공유</button></div>'+
  '<p>참가자가 보여 주는 응답 QR을 스캔하거나 코드를 붙여 넣으세요.</p><textarea id="nAns" placeholder="응답 코드"></textarea><div class="row"><button id="nScan">카메라로 QR 스캔</button><button id="nPasteA">붙여넣고 연결</button></div><div class="row"><button id="nGo">연결</button></div>'}
 function diagBox(){const t=NET.diag&&NET.diag.text||[...NET.peers.values()].map(p=>p.diag).find(Boolean)||'';if(!t)return '';
@@ -109,6 +110,7 @@ function bind(){const on=(id,f)=>{const b=$(id);if(b)b.onclick=f};
  pn.querySelectorAll('[data-fol]').forEach(b=>b.onclick=()=>{const id=+b.dataset.fol;NETV.setFollow(NETV.follow()===id?-1:id);render()});
  on('nGive',()=>{NET.HO.giveBack();render()});
  pn.querySelectorAll('[data-ho]').forEach(b=>b.onclick=()=>{const id=+b.dataset.ho;if(NET.HO.to===id)NET.HO.take();else{NET.HO.give(id,'full');if(NETV.roleOf(id)==='승객')NETV.setRole(id,'부기장')}render()});
+ pn.querySelectorAll('[data-hub]').forEach(b=>b.onclick=()=>{const id=+b.dataset.hub;if(confirm(pname(id)+'님에게 방장을 넘길까요? 비행 상태가 그대로 넘어가고 나는 참가자가 돼요.')){NETM.handover(id);render()}});
  pn.querySelectorAll('[data-hoe]').forEach(b=>b.onclick=()=>{const id=+b.dataset.hoe;NET.HO.give(id,'eng');if(NETV.roleOf(id)==='승객')NETV.setRole(id,'부기장');render()});
  pn.querySelectorAll('[data-role]').forEach(b=>b.onchange=()=>{NETV.setRole(+b.dataset.role,b.value);render()});
  {const ci=$('nChatIn'),go=()=>{if(ci&&NETV.say(ci.value))ci.value='';chatPaint()};if(ci)ci.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();go()}};on('nChatGo',go);chatPaint()}
