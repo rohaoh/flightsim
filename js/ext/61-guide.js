@@ -66,7 +66,7 @@ const TABS=[
   note('좌측 패널 「공항 · 연료 시세」에서 거리, 방향, $/kg을 비교해 어디서 급유할지 정할 수 있어요.')},
  {id:'tip',n:'팁',i:'bulb',h:()=>
   card('알아두면 편한 것',kv([['안정화 보조 ('+K('T')+')','처음에는 켜 두면 기체가 덜 흔들려요.'],['오토파일럿','순항에는 AP를 켜고 ALTITUDE · HEADING · SPEED만 정해 두세요. 빨리감기와 함께 쓰면 편해요.'],['고도가 낮을 때','하강률(V/S)을 계속 확인하세요. 접지 때는 -300fpm 안쪽이 부드러워요.'],['소리','게임을 시작하면 스피커 채널을 확보해요. 다른 창에 갔다 와도 다시 이어져요. <b>iPad · iPhone은 무음 모드(제어 센터의 벨 모양)를 꺼야 관제 음성이 나와요.</b>'],...(IOSDEV?[['음성 더 쓰기 (iPad · iPhone)','설정 → 손쉬운 사용 → 읽기 및 말하기 → 음성 → 영어 → 원하는 음성 → 다운로드(구름 아이콘). 음성을 많이 받아 둘수록 관제소마다 다른 목소리가 배정돼요. 다 받은 뒤 브라우저를 완전히 닫았다 다시 열고 새로고침하세요. <br><small>iPadOS 17·18에서는 「읽기 및 말하기」 대신 「말하기 콘텐츠」, 메뉴가 안 보이면 설정 검색창에 「음성」을 검색하세요.</small>']]:[]),['성능','주소 끝에 <code>?fps</code>를 붙이면 프레임 정보와 항목별 끄기 버튼이 보여요. 시작 메뉴의 \'고사양 모드\'를 켜면 후처리 품질이 높아져요.']]))+
-  note('이 안내는 로딩 중에만 볼 수 있어요. 게임 중에는 '+K('H')+'로 조작 안내 요약을 열 수 있어요.')}
+  note('게임 중에도 위쪽 툴바의 「안내」 버튼이나 '+K('F1')+' 키로 다시 열 수 있어요(보는 동안 비행은 잠시 멈춰요). '+K('H')+'는 조작 안내 요약이에요.')}
 ];
 
 /* ---- 스타일 ---- */
@@ -126,8 +126,9 @@ nav.addEventListener('click',e=>{const b=e.target.closest('button');if(b)show(b.
 const btn=document.createElement('button');btn.id='gdBtn';btn.type='button';btn.innerHTML=ico('keys')+'<span>안내 보기</span>';
 const spin=document.getElementById('spin');if(spin&&spin.parentNode===ld)spin.after(btn);else ld.appendChild(btn);
 
-function open(){isOpen=true;ov.style.setProperty('visibility','visible','important');ov.classList.add('on');if(!ct.innerHTML)show(cur);sync()}
-function close(){isOpen=false;ov.classList.remove('on');if(pending){const f=pending;pending=null;try{f()}catch(e){console.error(e)}}}
+let selfPaused=false;
+function open(){isOpen=true;try{if(ld.hidden&&window.PAUSE&&!PAUSE.on){PAUSE.toggle();selfPaused=!!PAUSE.on}}catch(e){}ov.style.setProperty('visibility','visible','important');ov.classList.add('on');if(!ct.innerHTML)show(cur);sync()}
+function close(){isOpen=false;ov.classList.remove('on');try{if(selfPaused&&window.PAUSE&&PAUSE.on)PAUSE.toggle()}catch(e){}selfPaused=false;if(pending){const f=pending;pending=null;try{f()}catch(e){console.error(e)}}}
 btn.addEventListener('click',open);
 ov.querySelector('#gdX').addEventListener('click',close);go.addEventListener('click',close);
 addEventListener('keydown',e=>{if(isOpen&&e.key==='Escape'){e.stopImmediatePropagation();close()}},true);
@@ -145,5 +146,10 @@ setInterval(()=>{if(isOpen)sync()},250);
 if(typeof menuStart==='function'){const m0=menuStart;window.menuStart=menuStart=function(){
   if(isOpen&&!ld.hidden){const a=arguments,self=this;pending=()=>m0.apply(self,a);sync();return}
   return m0.apply(this,arguments)}}
+// 게임 중에도: F1 키 또는 툴바 '안내' 버튼(열려 있는 동안 비행은 잠시 멈춘다)
+addEventListener('keydown',e=>{if(e.code!=='F1')return;const t=e.target&&e.target.tagName;if(t==='INPUT'||t==='TEXTAREA')return;e.preventDefault();e.stopImmediatePropagation();isOpen?close():open()},true);
+{const tb=document.getElementById('tb');if(tb){const svg="<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='#000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><circle cx='12' cy='12' r='9'/><path d='M9.5 9.2a2.6 2.6 0 015 .9c0 1.7-2.5 2-2.5 3.6M12 17.2h.01'/></svg>";
+ const s_=document.createElement('style');s_.textContent='[data-ic="help"]{--m:url("data:image/svg+xml,'+encodeURIComponent(svg)+'")}';document.head.appendChild(s_);
+ const b=document.createElement('button');b.id='tbgd';b.type='button';b.dataset.ic='help';b.textContent='안내';b.title='사용 안내 (F1)';b.onclick=()=>open();tb.insertBefore(b,document.getElementById('tbzi')||null)}}
 window.GUIDE={open,close,show,tabs:TABS.map(t=>t.id)};
 })();
