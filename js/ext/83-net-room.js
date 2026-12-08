@@ -27,7 +27,7 @@ const pn=document.createElement('div');pn.id='netPn';document.body.appendChild(p
 const chip=document.createElement('div');chip.id='netChip';document.body.appendChild(chip);
 const qrUrl=(k,c)=>location.origin+location.pathname+'#'+k+'='+c;
 function qrSvg(t){try{const q=qrcode(0,'L');q.addData(t);q.make();return q.createSvgTag({cellSize:4,margin:3,scalable:true})}catch(e){return ''}}
-const normCode=t=>{const m=/FS1[a-z]\.[\w\-]+/.exec(String(t||''));return m?m[0]:String(t||'').replace(/\s+/g,'')};
+const normCode=t=>{const m=/FS[12][a-z]\.[\w\-]+/.exec(String(t||''));return m?m[0]:String(t||'').replace(/\s+/g,'')};
 const nameRow=()=>'<label for="nName">내 표시 이름</label><input id="nName" class="nm" maxlength="12" placeholder="'+esc(NETV.def())+'" value="'+esc(NETV.name)+'">';
 const peerLine=()=>{const v=NETV.peer;return v?'<p><b>'+esc(v.name)+'</b> · '+esc(NETV.where(v))+' · 시점: '+esc(NETV.label(v))+'</p>':''};
 async function paste(){try{return await navigator.clipboard.readText()}catch(e){return ''}}
@@ -57,8 +57,8 @@ function bind(){const on=(id,f)=>{const b=$(id);if(b)b.onclick=f};
  on('nMic',async()=>{msg=ok='';try{await NET.setMic(NET.micState!=='on')}catch(e){msg=e.message}render()});
  {const v=$('nVol');if(v)v.oninput=()=>NET.setVolume(v.value/100)}
  on('nGo',async()=>{const t=normCode(($('nAns')||{}).value||'');msg=ok='';try{await NET.acceptAnswer(t);ok='연결 중…'}catch(e){msg=e.message}render()});
- on('nPasteA',async()=>{const t=normCode(await paste());if(/^FS1r\./.test(t)&&$('nAns')){$('nAns').value=t;msg=ok='';try{await NET.acceptAnswer(t);ok='연결 중…'}catch(e){msg=e.message}render()}else{msg='붙여넣지 못했어요 — 칸을 길게 눌러 붙여 넣어 주세요';render()}});
- on('nPasteI',async()=>{const t=normCode(await paste());if(/^FS1z\./.test(t)&&$('nIn')){$('nIn').value=t;joinWith(t)}else{msg='붙여넣지 못했어요 — 칸을 길게 눌러 붙여 넣어 주세요';render()}});
+ on('nPasteA',async()=>{const t=normCode(await paste());if(/^FS[12][ra]/.test(t)&&$('nAns')){$('nAns').value=t;msg=ok='';try{await NET.acceptAnswer(t);ok='연결 중…'}catch(e){msg=e.message}render()}else{msg='붙여넣지 못했어요 — 칸을 길게 눌러 붙여 넣어 주세요';render()}});
+ on('nPasteI',async()=>{const t=normCode(await paste());if(/^FS[12][zo]/.test(t)&&$('nIn')){$('nIn').value=t;joinWith(t)}else{msg='붙여넣지 못했어요 — 칸을 길게 눌러 붙여 넣어 주세요';render()}});
  on('nJoinGo',()=>joinWith(normCode(($('nIn')||{}).value||'')));
  on('nFol',()=>{NETV.setFollow(!NETV.follow);render()});
  {const nm=$('nName');if(nm)nm.oninput=()=>NETV.setName(nm.value)}
@@ -80,7 +80,7 @@ chip.onclick=open;
 {const home=document.querySelector('#menu [data-pg="home"]');if(home){const b=document.createElement('button');b.id='netMenuBtn';b.textContent='함께 비행 (멀티)';b.onclick=open;home.appendChild(b)}
  const tb=$('tb');if(tb){const b=document.createElement('button');b.id='tbnet';b.textContent='함께 비행';b.title='같은 Wi-Fi의 기기와 한 기체를 함께 (서버 없음)';b.onclick=open;tb.appendChild(b)}}
 /* 공유 링크(#fsc=연결코드)로 열린 경우: 전체 화면 참가 화면으로 바로 들어가 자동 참가한다 */
-try{const m=/^#fsc=(FS1z\.[\w\-]+)$/.exec(location.hash);if(m){history.replaceState(null,'',location.pathname+location.search);pn.classList.add('full');view='guest';open();joinWith(m[1])}}catch(e){}
+try{const m=/^#fsc=(FS[12][zo]\.[\w\-]+)$/.exec(location.hash);if(m){history.replaceState(null,'',location.pathname+location.search);pn.classList.add('full');view='guest';open();joinWith(m[1])}}catch(e){}
 /* 다시 열린 뒤 자동 참가 */
 try{const j=sessionStorage.getItem('fs_join');if(j){sessionStorage.removeItem('fs_join');view='guest';pn.classList.add('full');open();joinWith(j)}}catch(e){}
 })();
