@@ -18,5 +18,11 @@ addEventListener('keydown',e=>{if(e.code!=='Backquote'&&e.code!=='Pause')return;
 // 일시정지 중 빨리감기/슬로모션 버튼을 누르면(ff·slow 값이 바뀜) 그 선택을 존중하고 일시정지만 푼다
 setInterval(()=>{if(!on)return;if((typeof inMenu!=='undefined'&&inMenu)||(typeof loading!=='undefined'&&loading)||(st&&st.dead)){set(false);return}
  if(ff!==1e-4||slow){on=false;bd.classList.remove('on');try{if(snd.c.state==='suspended')snd.c.resume()}catch(e){}try{speechSynthesis.resume()}catch(e){}}},200);
+// 터치 기기(키보드 없음)에서도 쓸 수 있게 툴바 버튼을 둔다
+{const tb=document.getElementById('tb');if(tb){const svg="<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='#000' stroke-width='2.4' stroke-linecap='round'><path d='M8 5v14M16 5v14'/></svg>";
+ const st_=document.createElement('style');st_.textContent='[data-ic="pause"]{--m:url("data:image/svg+xml,'+encodeURIComponent(svg)+'")}';document.head.appendChild(st_);
+ const b=document.createElement('button');b.id='tbpz';b.type='button';b.dataset.ic='pause';b.textContent='정지';b.title='일시정지 (` 키)';
+ b.onclick=()=>set(!on);tb.insertBefore(b,document.getElementById('tbzi')||null);
+ setInterval(()=>b.classList.toggle('on',on),250)}}
 window.PAUSE={toggle:()=>set(!on),get on(){return on}};
 })();
