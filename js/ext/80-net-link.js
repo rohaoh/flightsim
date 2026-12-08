@@ -1,13 +1,15 @@
-/* ===== 함께 비행(P2P) 1/3: 연결 계층 =====
+/* ===== 함께 비행(P2P) 1/3: 연결 계층 (+ 음성 대화) =====
  서버 없이 기기끼리 직접 연결한다(WebRTC DataChannel). 같은 공유기(LAN)에서는 외부 서버·STUN 없이도 연결된다.
  사용: 방장 NET.createRoom(meta) → 연결 코드(문자열) → 참가자에게 전달 → 참가자 NET.joinRoom(code) → 응답 코드 → 방장 NET.acceptAnswer(code).
  코드는 SDP 를 deflate 로 줄여 base64url 로 만든 문자열(약 500~900자)이라 메신저/AirDrop/복사 붙여넣기로 보낼 수 있다.
  - 빠른 채널(순서·재전송 없음): 상태 스냅샷 / 신뢰 채널: hello·이벤트·채팅.
  - 받은 메시지는 JSON 으로만 받고 64KB 를 넘으면 버린다.
+ - 음성 대화: 연결 코드에 오디오 통로를 미리 넣어 두고, 마이크는 켤 때(NET.setMic(true)) 같은 통로에 실어 보낸다(재협상 없음). 상대 음성은 숨은 <audio> 로 재생.
+   에코를 막으려고 브라우저 기본 에코 제거·잡음 억제를 켠다. 같은 방에서는 헤드폰을 권장.
  `?nonet` 로 끈다. */
 (function(){'use strict';
 if(/[?&]nonet/.test(location.search)||typeof RTCPeerConnection==='undefined'){window.NET={ok:0};return}
-const NET=window.NET={ok:1,mode:null,state:'idle',pc:null,fast:null,rel:null,meta:null,h:{},peerOpen:0,t0:0};
+const NET=window.NET={ok:1,mode:null,state:'idle',pc:null,fast:null,rel:null,meta:null,h:{},peerOpen:0,t0:0,vol:1,mic:null,micState:'off',audioEl:null};
 const emit=(n,a)=>{for(const f of NET.h[n]||[])try{f(a)}catch(e){console.error('[net]',n,e)}};
 NET.on=(n,f)=>{(NET.h[n]||(NET.h[n]=[])).push(f)};
 const setState=s=>{if(NET.state!==s){NET.state=s;emit('state',s)}};
@@ -24,6 +26,8 @@ async function decode(code){code=String(code||'').replace(/\s+/g,'');const m=/^F
 NET.peek=async code=>(await decode(code)).m||{};
 /* ---- 연결 ---- */
 function newPC(){NET.close(true);const pc=new RTCPeerConnection({iceServers:/[?&]stun/.test(location.search)?[{urls:'stun:stun.l.google.com:19302'}]:[]});NET.pc=pc;NET.peerOpen=0;
+ pc.ontrack=e=>{if(e.track.kind!=='audio')return;let a=NET.audioEl;if(!a){a=document.createElement('audio');a.autoplay=true;a.playsInline=true;a.style.display='none';document.body.appendChild(a);NET.audioEl=a}
+  a.srcObject=e.streams&&e.streams[0]||new MediaStream([e.track]);a.volume=NET.vol;NET.unlockAudio()};
  pc.onconnectionstatechange=()=>{const s=pc.connectionState;if(s==='connected')setState('open');else if(s==='failed'||s==='closed'||s==='disconnected'){if(NET.state==='open'||NET.state==='wait'){setState('closed');emit('close',s)}}};
  return pc}
 function wire(ch){ch.binaryType='arraybuffer';
@@ -32,16 +36,27 @@ function wire(ch){ch.binaryType='arraybuffer';
  ch.onmessage=e=>{const d=e.data;if(typeof d!=='string'||d.length>65536)return;let o;try{o=JSON.parse(d)}catch(_){return}if(!o||typeof o.t!=='string')return;emit('msg',o);emit('m:'+o.t,o.d)}}
 const gather=pc=>new Promise(res=>{if(pc.iceGatheringState==='complete')return res();const f=()=>{if(pc.iceGatheringState==='complete'){pc.removeEventListener('icegatheringstatechange',f);res()}};pc.addEventListener('icegatheringstatechange',f);setTimeout(res,3500)});
 NET.createRoom=async meta=>{const pc=newPC();NET.mode='host';NET.meta=meta||{};
- NET.fast=pc.createDataChannel('f',{ordered:false,maxRetransmits:0});NET.rel=pc.createDataChannel('r');wire(NET.fast);wire(NET.rel);
+ pc.addTransceiver('audio',{direction:'sendrecv'});NET.fast=pc.createDataChannel('f',{ordered:false,maxRetransmits:0});NET.rel=pc.createDataChannel('r');wire(NET.fast);wire(NET.rel);
  setState('offer');await pc.setLocalDescription(await pc.createOffer());await gather(pc);setState('wait');
  return encode({t:'o',sdp:pc.localDescription.sdp,m:NET.meta})};
 NET.joinRoom=async code=>{const o=await decode(code),pc=newPC();NET.mode='guest';NET.meta=o.m||{};
  pc.ondatachannel=e=>{const ch=e.channel;if(ch.label==='f')NET.fast=ch;else NET.rel=ch;wire(ch);if(ch.readyState==='open')ch.onopen()};
- setState('offer');await pc.setRemoteDescription({type:'offer',sdp:o.sdp});await pc.setLocalDescription(await pc.createAnswer());await gather(pc);setState('wait');
+ setState('offer');await pc.setRemoteDescription({type:'offer',sdp:o.sdp});for(const t of pc.getTransceivers())if(t.receiver&&t.receiver.track&&t.receiver.track.kind==='audio')try{t.direction='sendrecv'}catch(e){}await pc.setLocalDescription(await pc.createAnswer());await gather(pc);setState('wait');
  return encode({t:'a',sdp:pc.localDescription.sdp})};
 NET.acceptAnswer=async code=>{if(NET.mode!=='host'||!NET.pc)throw new Error('먼저 방을 만들어 주세요');const o=await decode(code);await NET.pc.setRemoteDescription({type:'answer',sdp:o.sdp})};
-NET.close=quiet=>{try{if(NET.fast)NET.fast.onclose=null;if(NET.rel)NET.rel.onclose=null;if(NET.pc)NET.pc.close()}catch(e){}const was=NET.peerOpen||NET.state==='open';NET.pc=NET.fast=NET.rel=null;NET.peerOpen=0;if(!quiet){NET.mode=null;setState('idle');if(was)emit('close','local')}};
+NET.close=quiet=>{try{if(NET.mic){NET.mic.getTracks().forEach(t=>t.stop());NET.mic=null;NET.micState='off'}}catch(e){}try{if(NET.fast)NET.fast.onclose=null;if(NET.rel)NET.rel.onclose=null;if(NET.pc)NET.pc.close()}catch(e){}const was=NET.peerOpen||NET.state==='open';NET.pc=NET.fast=NET.rel=null;NET.peerOpen=0;if(!quiet){NET.mode=null;setState('idle');if(was)emit('close','local')}};
 const snd=(ch,t,d)=>{if(!ch||ch.readyState!=='open')return false;try{ch.send(JSON.stringify({t,d}));return true}catch(e){return false}};
 NET.sendR=(t,d)=>snd(NET.rel,t,d);NET.sendF=(t,d)=>snd(NET.fast,t,d);
 NET.open=()=>!!NET.peerOpen;
+/* ---- 음성 ---- */
+NET.unlockAudio=()=>{const a=NET.audioEl;if(!a||!a.srcObject)return;const p=a.play();if(p&&p.catch)p.catch(()=>{if(!NET._u){NET._u=1;const f=()=>{document.removeEventListener('pointerdown',f,true);NET._u=0;try{a.play()}catch(e){}};document.addEventListener('pointerdown',f,true)}})};
+NET.setVolume=v=>{NET.vol=Math.max(0,Math.min(1,v));if(NET.audioEl)NET.audioEl.volume=NET.vol};
+NET.setMic=async on=>{
+ if(!on){if(NET.mic)NET.mic.getAudioTracks().forEach(t=>{t.enabled=false});NET.micState=NET.mic?'muted':'off';emit('mic',NET.micState);return NET.micState}
+ if(!NET.pc)throw new Error('연결되어 있지 않아요');
+ if(!NET.mic){if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error('이 브라우저는 마이크를 지원하지 않아요(HTTPS 필요)');
+  try{NET.mic=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1}})}catch(e){NET.micState='denied';emit('mic',NET.micState);throw new Error('마이크 사용이 허용되지 않았어요')}
+  const tr=NET.pc.getTransceivers().find(t=>t.receiver&&t.receiver.track&&t.receiver.track.kind==='audio');if(!tr)throw new Error('음성 통로가 없어요');
+  try{tr.direction='sendrecv'}catch(e){}await tr.sender.replaceTrack(NET.mic.getAudioTracks()[0])}
+ NET.mic.getAudioTracks().forEach(t=>{t.enabled=true});NET.micState='on';emit('mic',NET.micState);NET.unlockAudio();return NET.micState};
 })();

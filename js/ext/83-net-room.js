@@ -1,4 +1,5 @@
 /* ===== 함께 비행(P2P) 3/3: 방 화면 =====
+ 연결되면 마이크 켜기(음성 대화)·상대 음량도 이 화면에서 조절한다.
  시작 메뉴의 '함께 비행' 버튼, 또는 툴바 더보기의 '함께 비행' 버튼으로 연다.
  방장: 방 만들기 → 연결 코드를 참가자에게 보냄 → 참가자의 응답 코드를 붙여 넣고 연결.
  참가자: 연결 코드를 붙여 넣기 → 응답 코드를 방장에게 보냄. 방장과 맵·기종이 다르면 같은 설정으로 다시 열고 자동으로 이어 간다.
@@ -28,7 +29,7 @@ function status(){const s=NET.state;if(s==='open')return NET.mode==='host'?'연�
 function copy(t){return navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(t).then(()=>1,()=>0):Promise.resolve(0)}
 function render(){
  let h='<h3>함께 비행</h3>';const s=NET.state;
- if(s==='open'){h+='<p class="ok">'+esc(status())+'</p><p>방장이 기장이고, 참가자는 승객(객실 시점)으로 같은 기체를 타요. 참가자는 조종할 수 없어요.</p><div class="row"><button id="nDis">연결 끊기</button><button id="nX">닫기</button></div>'}
+ if(s==='open'){h+='<p class="ok">'+esc(status())+'</p><p>방장이 기장이고, 참가자는 승객(객실 시점)으로 같은 기체를 타요. 참가자는 조종할 수 없어요.</p><div class="row"><button id="nMic">'+(NET.micState==='on'?'마이크 끄기 (켜짐)':'마이크 켜기')+'</button></div><div class="row" style="align-items:center"><span>상대 음량</span><input id="nVol" type="range" min="0" max="100" value="'+Math.round(NET.vol*100)+'" style="flex:1"></div><p>음성 대화: 마이크를 켜면 서로 말이 들려요. 같은 방에 있으면 헤드폰을 쓰세요(울림 방지).</p><div class="row"><button id="nDis">연결 끊기</button><button id="nX">닫기</button></div>'}
  else if(view==='home'){h+='<p>서버 없이 같은 Wi-Fi의 기기끼리 한 기체를 함께 타요. 기종·제조사는 상관없어요. 코드를 한 번씩 주고받아 연결해요.</p><div class="row">'+(typeof inMenu!=='undefined'&&inMenu?'':'<button id="nHost">방 만들기 (기장)</button>')+'<button id="nJoin">참가하기 (승객)</button></div><div class="row"><button id="nX">닫기</button></div>'}
  else if(view==='host'){h+='<p>1. 아래 연결 코드를 참가자에게 보내세요(메시지·AirDrop 등).</p><textarea id="nCode" readonly>'+esc(code||'만드는 중…')+'</textarea><div class="row"><button id="nCopy">복사</button><button id="nShare">공유</button></div><p>2. 참가자가 돌려준 응답 코드를 붙여 넣고 연결하세요.</p><textarea id="nAns" placeholder="응답 코드"></textarea><div class="row"><button id="nGo">연결</button><button id="nBack">뒤로</button></div>'}
  else if(view==='guest'){h+=(code?'<p>방장에게 아래 응답 코드를 보내세요. 방장이 입력하면 연결돼요.</p><textarea id="nCode" readonly>'+esc(code)+'</textarea><div class="row"><button id="nCopy">복사</button><button id="nShare">공유</button></div>':'<p>방장이 보낸 연결 코드를 붙여 넣으세요.</p><textarea id="nIn" placeholder="연결 코드"></textarea><div class="row"><button id="nJoinGo">참가</button><button id="nBack">뒤로</button></div>')+(code?'<div class="row"><button id="nBack">처음으로</button></div>':'')}
@@ -41,6 +42,8 @@ function bind(){const on=(id,f)=>{const b=$(id);if(b)b.onclick=f};
  on('nJoin',()=>{view='guest';code='';msg=ok='';render()});
  on('nCopy',async()=>{ok=(await copy(code))?'복사했어요':'';msg=ok?'':'길게 눌러 직접 복사해 주세요';render()});
  on('nShare',()=>{if(navigator.share)navigator.share({text:code}).catch(()=>{});else{msg='이 브라우저는 공유를 지원하지 않아요 — 복사를 눌러 주세요';render()}});
+ on('nMic',async()=>{msg=ok='';try{await NET.setMic(NET.micState!=='on')}catch(e){msg=e.message}render()});
+ {const v=$('nVol');if(v)v.oninput=()=>NET.setVolume(v.value/100)}
  on('nGo',async()=>{const t=($('nAns')||{}).value||'';msg=ok='';try{await NET.acceptAnswer(t);ok='연결 중…'}catch(e){msg=e.message}render()});
  on('nJoinGo',()=>joinWith(($('nIn')||{}).value||''));
  on('nReopen',()=>{const m=pend.m;try{sessionStorage.setItem('fs_join',pend.code);localStorage.setItem('sim_ac',String(m.aci));localStorage.setItem('sim_map',String(m.size))}catch(e){}
@@ -49,10 +52,11 @@ let pend={};
 async function joinWith(t){msg=ok='';if(busy)return;busy=1;try{const m=await NET.peek(t);
   if(m.seed!==SEED||m.size!==MAPKEY||m.aci!==ACI){pend={m,code:t.replace(/\s+/g,'')};view='match';busy=0;return render()}
   code=await NET.joinRoom(t);view='guest'}catch(e){msg='참가하지 못했어요: '+e.message}busy=0;render()}
+NET.on('mic',()=>{updateChip();if(pn.classList.contains('open'))render()});
 NET.on('state',()=>{updateChip();if(pn.classList.contains('open'))render()});
 NET.on('open',()=>{updateChip();if(pn.classList.contains('open')){render();setTimeout(close,1200)}});
 NET.on('close',()=>{updateChip();msg='연결이 끊겼어요';if(pn.classList.contains('open'))render()});
-function updateChip(){const s=NET.state;if(s==='open'){chip.textContent='함께 비행 · '+(NET.mode==='host'?'기장':'승객');chip.style.display='block'}else if(s==='wait'||s==='offer'){chip.textContent='함께 비행 · 연결 대기';chip.style.display='block'}else chip.style.display='none'}
+function updateChip(){const s=NET.state;if(s==='open'){chip.textContent='함께 비행 · '+(NET.mode==='host'?'기장':'승객')+(NET.micState==='on'?' · 마이크 켜짐':'');chip.style.display='block'}else if(s==='wait'||s==='offer'){chip.textContent='함께 비행 · 연결 대기';chip.style.display='block'}else chip.style.display='none'}
 chip.onclick=open;
 /* 진입점: 시작 메뉴 버튼 + 툴바 버튼 */
 {const home=document.querySelector('#menu [data-pg="home"]');if(home){const b=document.createElement('button');b.id='netMenuBtn';b.textContent='함께 비행 (멀티)';b.onclick=open;home.appendChild(b)}
