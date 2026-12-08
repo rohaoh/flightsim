@@ -36,6 +36,13 @@ function badge(){const n=pan.querySelectorAll('button.on').length;let s=more.que
 new MutationObserver(sweep).observe(tb,{childList:true});
 new MutationObserver(badge).observe(pan,{subtree:true,attributes:true,attributeFilter:['class'],childList:true});
 sweep();
+// 자주 쓰는 버튼이 위로 오도록 누른 횟수를 기억해 정렬한다(CSS order)
+const UK='sim_tbuse';let use={};try{use=JSON.parse(localStorage.getItem(UK)||'{}')||{}}catch(e){}
+const key=b=>b.id||b.textContent.trim().slice(0,12);
+const ord=b=>{b.style.order=String(-Math.min(999,use[key(b)]|0))};
+pan.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.parentNode!==pan)return;const k=key(b);use[k]=(use[k]|0)+1;try{localStorage.setItem(UK,JSON.stringify(use))}catch(_){}ord(b)},true);
+new MutationObserver(()=>{for(const b of pan.children)if(!b.style.order)ord(b)}).observe(pan,{childList:true});
+for(const b of pan.children)ord(b);
 const close=()=>{pan.classList.remove('open');more.classList.remove('on')};
 more.onclick=e=>{e.stopPropagation();const o=pan.classList.toggle('open');more.classList.toggle('on',o)};
 document.addEventListener('pointerdown',e=>{if(pan.classList.contains('open')&&!pan.contains(e.target)&&e.target!==more&&!more.contains(e.target))close()},true);
