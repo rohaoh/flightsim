@@ -40,10 +40,15 @@ try{const c=document.createElement('canvas');if(!c.getContext('webgl2'))window.s
 
 // 자리표시자 스크립트를 순서대로 실행
 // 캐시 무효화: 배포 때마다 BUILD 를 올리면 브라우저/CDN 이 옛 스크립트를 쓰지 않음(로컬 개발은 매번 새로)
-const BUILD='2026-12-08t',VER=/^(localhost|127\.0\.0\.1)$/.test(location.hostname)?Date.now():BUILD;
+const BUILD='2026-12-08u',VER=/^(localhost|127\.0\.0\.1)$/.test(location.hostname)?Date.now():BUILD;
 const list=[...document.querySelectorAll('script[type="text/x-later"]')];
 // 네트워크 순간 오류(모바일 데이터·와이파이 전환·CDN 일시 오류) 대비: 실패하면 잠시 뒤 최대 3번 다시 받음
 const loadOne=(src,n)=>new Promise((res)=>{const s=document.createElement('script');s.src=src+'?v='+VER+(n?'&r='+n:'');s.async=false;s.onload=()=>res(s);s.onerror=()=>{s.remove();res(null)};document.head.appendChild(s)});
+// 첫 로딩 빠르게: 스크립트를 한 개씩 순서대로 받으면 요청 수만큼 왕복 지연이 쌓인다. 미리 전부 동시에 받아 두고(preload), 실행은 아래처럼 순서를 지킨다.
+for(const ph of list){try{const l=document.createElement('link');l.rel='preload';l.as='script';l.href=ph.dataset.src+'?v='+VER;document.head.appendChild(l)}catch(e){}}
 for(const ph of list){const src=ph.dataset.src;let ok=null;for(let n=0;n<4&&!ok;n++){if(n)await new Promise(r=>setTimeout(r,[0,400,1200,2500][n]));ok=await loadOne(src,n)}
- if(ok)ph.remove();else{window.showErr&&showErr('스크립트 로드 실패: '+src+' (4번 시도)');ph.remove()}}
+ if(ok)ph.remove();else{ph.remove();let why='';
+  try{const r=await fetch(src+'?v='+VER+'&c=1',{cache:'no-store'});why=r.ok?' — 파일은 받을 수 있는데 실행이 막혔어요. 광고 차단기·보안 확장 프로그램이나 학교/회사 필터가 이 사이트에서 스크립트를 막는지 확인하세요 (이 사이트에서 끄거나 시크릿 창으로 열어 보세요)':' — 서버가 파일을 못 찾았어요(HTTP '+r.status+'). 잠시 뒤 새로고침(캐시 비우기)해 보세요'}
+  catch(e){why=' — 이 파일 요청이 브라우저에서 막혔어요(광고 차단기·보안 확장 프로그램 또는 네트워크 문제 가능). 이 사이트에서 차단기를 끄고 새로고침하세요'}
+  window.showErr&&showErr('스크립트 로드 실패: '+src+why)}}
 window.dispatchEvent(new Event('sim-ready'));
