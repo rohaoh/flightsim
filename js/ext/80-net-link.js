@@ -13,7 +13,8 @@
 (function(){'use strict';
 if(/[?&]nonet/.test(location.search)||typeof RTCPeerConnection==='undefined'){window.NET={ok:0};return}
 const NET=window.NET={ok:1,mode:null,state:'idle',peers:new Map(),id:0,room:'',meta:null,h:{},max:3,vol:1,mic:null,micState:'off',t0:0,diag:null};
-NET.RELAY=new Set(['V','W','C']);
+NET.RELAY=new Set(['V','W']);
+NET.emitHO=()=>emit('peers');
 const emit=(n,a,b)=>{for(const f of NET.h[n]||[])try{f(a,b)}catch(e){console.error('[net]',n,e)}};
 NET.on=(n,f)=>{(NET.h[n]||(NET.h[n]=[])).push(f)};
 const setState=s=>{if(NET.state!==s){NET.state=s;emit('state',s)}};

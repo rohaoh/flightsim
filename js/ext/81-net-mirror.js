@@ -39,7 +39,7 @@ NET.on('m:S',o=>{if(NET.mode!=='guest'||!o||!Array.isArray(o.p)||!Array.isArray(
  const b=G.buf;b.push({rt:performance.now(),p:o.p,q:o.q,v:o.v});if(b.length>40)b.splice(0,b.length-40);G.last=o;
  if(typeof st==='object'&&st&&G.on&&!inMenu)applyState(o)});
 function applyState(o){const s=o.s||{};
- for(const k of NUM)if(fin(s[k]))st[k]=s[k];
+ for(const k of NUM)if(fin(s[k])&&!(k==='thr'&&NET.HO&&NET.HO.me))st[k]=s[k];
  for(const k of FLG)if(k in s)st[k]=!!s[k];
  for(const k of ARR)if(Array.isArray(s[k])&&Array.isArray(st[k])){for(let i=0;i<st[k].length&&i<s[k].length;i++)if(fin(s[k][i]))st[k][i]=s[k][i]}
  if(typeof s.gi==='number')st.gate=s.gi>=0&&GS[s.gi]?GS[s.gi]:null;

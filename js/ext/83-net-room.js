@@ -59,11 +59,11 @@ const pname=id=>{const v=NETV.peers.get(id);return v?v.name:(id?'승객'+id:'기
 function people(){let h='';const fol=NETV.follow();
  const row=(id,name,v,extra)=>'<div class="row" style="align-items:center;margin:4px 0"><div style="flex:1;min-width:0;text-align:left"><b>'+esc(name)+'</b>'+(v?' · '+esc(NETV.where(v))+' · '+esc(NETV.label(v)):'')+(extra||'')+'</div>'+(v?'<button data-fol="'+id+'" style="flex:0 0 auto;min-width:96px;min-height:34px">'+(fol===id?'따라가는 중':'시점 따라가기')+'</button>':'')+'</div>';
  if(NET.mode==='host'){for(let i=1;i<=NET.max;i++){const p=NET.peers.get(i);if(!p){continue}
-   const st_=p.state==='open'?'':p.state==='closed'?' <span style="color:#ff9b9b">끊김</span>':' <span style="color:#ffd34d">연결 중…</span>';
+   const st_=p.state==='open'?(NET.HO&&NET.HO.to===i?' <span style="color:#5dff8a">조종 중</span>':''):p.state==='closed'?' <span style="color:#ff9b9b">끊김</span>':' <span style="color:#ffd34d">연결 중…</span>';
    h+=row(i,pname(i),p.state==='open'?NETV.peers.get(i):null,st_);
    if(p.state==='closed')h+='<div class="row"><button data-re="'+i+'">'+esc(pname(i))+' 다시 연결</button><button data-kick="'+i+'">자리 비우기</button></div>';
-   else if(p.state==='open')h+='<div class="row" style="margin:0 0 6px"><button data-kick="'+i+'" style="min-height:30px">내보내기</button></div>'}}
- else{for(const v of NETV.list())h+=row(v.id,v.name,v)}
+   else if(p.state==='open')h+='<div class="row" style="margin:0 0 6px"><button data-ho="'+i+'" style="min-height:30px">'+(NET.HO&&NET.HO.to===i?'조종권 회수':'조종권 넘기기')+'</button><button data-kick="'+i+'" style="min-height:30px">내보내기</button></div>'}}
+ else{for(const v of NETV.list())h+=row(v.id,v.name,v,NET.HO&&NET.HO.to===v.id?' <span style="color:#5dff8a">조종 중</span>':'');if(NET.HO&&NET.HO.me)h+='<div class="row"><button id="nGive">조종권 반납</button></div>'}
  return h}
 function inviteBox(){if(!inv.code)return '';return '<p>새 참가자: 앱의 \'참가하기\'에서 \'카메라로 QR 스캔\'으로 이 QR을 찍게 하세요. 코드 글자를 직접 보내도 돼요.</p><div class="qr">'+qrSvg(inv.code)+'</div><textarea id="nCode" readonly>'+esc(inv.code)+'</textarea><div class="row"><button id="nCopy">코드 복사</button><button id="nShare">공유</button></div>'+
  '<p>참가자가 보여 주는 응답 QR을 스캔하거나 코드를 붙여 넣으세요.</p><textarea id="nAns" placeholder="응답 코드"></textarea><div class="row"><button id="nScan">카메라로 QR 스캔</button><button id="nPasteA">붙여넣고 연결</button></div><div class="row"><button id="nGo">연결</button></div>'}
@@ -104,6 +104,8 @@ function bind(){const on=(id,f)=>{const b=$(id);if(b)b.onclick=f};
   else{msg='이 화면에서 쓸 수 없는 QR이에요';render()}});
  on('nStun',()=>{NET.setStun(!NET.useStun());ok=NET.useStun()?'인터넷 경유를 켰어요 — 코드를 새로 만들어 다시 주고받으세요':'인터넷 경유를 껐어요 — 코드를 새로 만들어 다시 주고받으세요';render()});
  pn.querySelectorAll('[data-fol]').forEach(b=>b.onclick=()=>{const id=+b.dataset.fol;NETV.setFollow(NETV.follow()===id?-1:id);render()});
+ on('nGive',()=>{NET.HO.giveBack();render()});
+ pn.querySelectorAll('[data-ho]').forEach(b=>b.onclick=()=>{const id=+b.dataset.ho;if(NET.HO.to===id)NET.HO.take();else NET.HO.give(id);render()});
  pn.querySelectorAll('[data-re]').forEach(b=>b.onclick=()=>invite(+b.dataset.re));
  pn.querySelectorAll('[data-kick]').forEach(b=>b.onclick=()=>{NET.drop(+b.dataset.kick);render()});
  {const nm=$('nName');if(nm)nm.oninput=()=>NETV.setName(nm.value)}

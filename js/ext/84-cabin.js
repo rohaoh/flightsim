@@ -603,7 +603,7 @@ const _b=window.build;window.build=build=function(){const r=_b.apply(this,argume
 function apOn(){return typeof ap!=='undefined'&&ap&&!!ap.on}
 // 주차 중: 지상·정지(속도 거의 0)·생존 — 이때도 객실을 걸어 다닐 수 있음
 function parked(){return !!(st&&!st.air&&!st.dead&&!st.ej&&st.v&&st.v.length()<.6)}
-function walkAllowed(){return apOn()||parked()}
+function walkAllowed(){return apOn()||parked()||!!(window.NET&&NET.mode==='guest'&&NET.G&&NET.G.on)}
 const WK={},WJ={x:0,y:0};CV.wx=0;CV.wz=0;CV.wt=0;CV.wv=0;
 function walkStart(){const z0=(CV.ZF||CV.Z0)+((CV.ZF||CV.Z0)>CV.Z0+.1?.3:.55),r=CV.rows[0],A=(r&&r.b&&CV.B1?CV.B1:CV.E1).aisles;CV.wx=A.length?A[0]:0;CV.wz=z0;CV.wy=Math.PI;CV.ly=0;CV.lp=0;
  if(!walkOK(CV.wx,CV.wz)){let best=null,bd=1e9;for(let z=CV.Z0;z<CV.Z1;z+=.1)for(let x=-2.5;x<=2.5;x+=.05)if(walkOK(x,z)){const d=Math.hypot(x-CV.wx,z-CV.wz);if(d<bd){bd=d;best=[x,z]}}if(best){CV.wx=best[0];CV.wz=best[1]}}}
@@ -777,7 +777,7 @@ CV.binState=BST;CV.closeBins=closeAll;CV._crewStart=()=>crewStart();
   u.hd.rotation.x=L(u.hd.rotation.x,-.3);u.hd.rotation.y=L(u.hd.rotation.y,c.armS*CV.abd*-.25*0);u.tor.rotation.z=L(u.tor.rotation.z,-c.armS*CV.abd*.06);
   if(PE&&PE._sync&&c.w.userData.ppl)try{PE._sync(c.w)}catch(e){}}}}
 CV.abd=1;
-CV.walkOK=walkOK;CV.walkIn={WK,WJ,ui:()=>walkUI()};CV.parked=parked;CV.walkAllowed=walkAllowed;CV.set=setOn;CV.make=()=>{CV.G=null;return ensure()};CV.setPax=setPax;
+CV.camNow=seatCam;CV.walkOK=walkOK;CV.walkIn={WK,WJ,ui:()=>walkUI()};CV.parked=parked;CV.walkAllowed=walkAllowed;CV.set=setOn;CV.make=()=>{CV.G=null;return ensure()};CV.setPax=setPax;
 // 다른 모듈(조종석 부기장)에서 재사용
 CV._bake=bakeSeated;CV._paxMat=paxMat;CV._hair=()=>{loadHair();return HAIR};
 console.info('[cabin] 객실 모듈');
