@@ -57,25 +57,28 @@ const inMenuNow=()=>typeof inMenu!=='undefined'&&inMenu;
 function copy(t){return navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(t).then(()=>1,()=>0):Promise.resolve(0)}
 const pname=id=>{const v=NETV.peers.get(id);return v?v.name:(id?'승객'+id:'기장')};
 function people(){let h='';const fol=NETV.follow();
- const row=(id,name,v,extra)=>'<div class="row" style="align-items:center;margin:4px 0"><div style="flex:1;min-width:0;text-align:left"><b>'+esc(name)+'</b>'+(v?' · '+esc(NETV.where(v))+' · '+esc(NETV.label(v)):'')+(extra||'')+'</div>'+(v?'<button data-fol="'+id+'" style="flex:0 0 auto;min-width:96px;min-height:34px">'+(fol===id?'따라가는 중':'시점 따라가기')+'</button>':'')+'</div>';
+ const row=(id,name,v,extra)=>'<div class="row" style="align-items:center;margin:4px 0"><div style="flex:1;min-width:0;text-align:left">'+(NET.speaking&&NET.speaking.has(id)?'<span style="color:#5dff8a">● </span>':'')+'<b>'+esc(name)+'</b> <span style="color:#9fb4c4">['+esc(NETV.roleOf(id))+']</span>'+(NET.rtt[id]!=null?' <span style="color:'+(NET.rtt[id]>150?'#ffd34d':'#7f93a3')+'">'+NET.rtt[id]+'ms</span>':'')+(v?' · '+esc(NETV.where(v))+' · '+esc(NETV.label(v)):'')+(extra||'')+'</div>'+(v?'<button data-fol="'+id+'" style="flex:0 0 auto;min-width:96px;min-height:34px">'+(fol===id?'따라가는 중':'시점 따라가기')+'</button>':'')+'</div>';
  if(NET.mode==='host'){for(let i=1;i<=NET.max;i++){const p=NET.peers.get(i);if(!p){continue}
    const st_=p.state==='open'?(NET.HO&&NET.HO.to===i?' <span style="color:#5dff8a">조종 중</span>':''):p.state==='closed'?' <span style="color:#ff9b9b">끊김</span>':' <span style="color:#ffd34d">연결 중…</span>';
    h+=row(i,pname(i),p.state==='open'?NETV.peers.get(i):null,st_);
    if(p.state==='closed')h+='<div class="row"><button data-re="'+i+'">'+esc(pname(i))+' 다시 연결</button><button data-kick="'+i+'">자리 비우기</button></div>';
-   else if(p.state==='open')h+='<div class="row" style="margin:0 0 6px"><button data-ho="'+i+'" style="min-height:30px">'+(NET.HO&&NET.HO.to===i?'조종권 회수':'조종권 넘기기')+'</button><button data-kick="'+i+'" style="min-height:30px">내보내기</button></div>'}}
+   else if(p.state==='open')h+='<div class="row" style="margin:0 0 6px;align-items:center"><select data-role="'+i+'" style="flex:0 0 auto;min-height:30px;min-width:84px">'+NETV.ROLES.map(r=>'<option'+(NETV.roleOf(i)===r?' selected':'')+'>'+r+'</option>').join('')+'</select>'+(NET.HO&&NET.HO.to===i?'<button data-ho="'+i+'" style="min-height:30px">조종권 회수'+(NET.HO.mode==='eng'?' (스로틀·버튼)':'')+'</button>':'<button data-ho="'+i+'" style="min-height:30px">조종권 넘기기</button><button data-hoe="'+i+'" style="min-height:30px">스로틀·버튼만</button>')+'<button data-kick="'+i+'" style="min-height:30px">내보내기</button></div>'}}
  else{for(const v of NETV.list())h+=row(v.id,v.name,v,NET.HO&&NET.HO.to===v.id?' <span style="color:#5dff8a">조종 중</span>':'');if(NET.HO&&NET.HO.me)h+='<div class="row"><button id="nGive">조종권 반납</button></div>'}
  return h}
 function inviteBox(){if(!inv.code)return '';return '<p>새 참가자: 앱의 \'참가하기\'에서 \'카메라로 QR 스캔\'으로 이 QR을 찍게 하세요. 코드 글자를 직접 보내도 돼요.</p><div class="qr">'+qrSvg(inv.code)+'</div><textarea id="nCode" readonly>'+esc(inv.code)+'</textarea><div class="row"><button id="nCopy">코드 복사</button><button id="nShare">공유</button></div>'+
  '<p>참가자가 보여 주는 응답 QR을 스캔하거나 코드를 붙여 넣으세요.</p><textarea id="nAns" placeholder="응답 코드"></textarea><div class="row"><button id="nScan">카메라로 QR 스캔</button><button id="nPasteA">붙여넣고 연결</button></div><div class="row"><button id="nGo">연결</button></div>'}
 function diagBox(){const t=NET.diag&&NET.diag.text||[...NET.peers.values()].map(p=>p.diag).find(Boolean)||'';if(!t)return '';
  return '<p style="color:#ffd34d">연결이 안 되는 것 같아요. '+esc(t)+'</p>'+(NET.useStun()?'<div class="row"><button id="nStun">인터넷 경유(STUN) 끄기 (켜짐)</button></div>':'<div class="row"><button id="nStun">인터넷 경유(STUN) 켜기</button></div>')}
+const chatHtml=()=>NETV.chat.slice(-30).map(m=>'<div><b>'+esc(m.name)+'</b> '+esc(m.x)+'</div>').join('');
+function chatPaint(){const l=$('nChatLog');if(l){l.innerHTML=chatHtml();l.scrollTop=l.scrollHeight}}
+function chatBox(){return '<div id="nChatLog" style="max-height:110px;overflow:auto;text-align:left;font-size:12px;background:#0b141d;border-radius:8px;padding:6px 8px;margin:6px 0"></div><div class="row"><input id="nChatIn" class="nm" style="flex:1;min-width:0" maxlength="200" placeholder="메시지 (Enter로 보내기)"><button id="nChatGo" style="flex:0 0 72px;min-width:72px">보내기</button></div>'}
 function voiceBox(){return '<div class="row"><button id="nMic">'+(NET.micState==='on'?'마이크 끄기 (켜짐)':'마이크 켜기')+'</button></div><div class="row" style="align-items:center"><span>상대 음량</span><input id="nVol" type="range" min="0" max="100" value="'+Math.round(NET.vol*100)+'" style="flex:1"></div><p>마이크를 켜면 모두에게 들려요(방장이 섞어서 전달). 같은 방에 있으면 헤드폰을 쓰세요.</p>'}
 function render(){
  let h='<h3>함께 비행</h3>';const s=NET.state;
  if(NET.mode==='host'){const n=NET.count();
   h+='<p class="'+(n?'ok':'')+'">'+(n?'참가자 '+n+'명 연결됨'+(inMenuNow()?' — 비행을 시작하면 모두 같은 설정으로 시작해요':''):'참가자를 기다리는 중')+' (최대 '+NET.max+'명)</p>'+people()+inviteBox()+diagBox()+
-  '<div class="row"><button id="nAdd">참가자 추가</button></div>'+(n?voiceBox():'')+nameRow()+'<div class="row"><button id="nDis">방 닫기</button><button id="nX">닫기</button></div>'}
- else if(NET.mode==='guest'&&s==='open'){h+='<p class="ok">'+(inMenuNow()?'연결됨 — 방장이 비행을 시작하기를 기다리는 중':'연결됨 — 방장의 비행을 함께 보고 있어요')+'</p>'+people()+voiceBox()+nameRow()+'<p>방장이 기장이고 참가자는 객실에서 같은 기체를 타요.</p><div class="row"><button id="nDis">연결 끊기</button><button id="nX">닫기</button></div>'}
+  '<div class="row"><button id="nAdd">참가자 추가</button></div>'+(n?chatBox()+voiceBox():'')+nameRow()+'<div class="row"><button id="nDis">방 닫기</button><button id="nX">닫기</button></div>'}
+ else if(NET.mode==='guest'&&s==='open'){h+='<p class="ok">'+(inMenuNow()?'연결됨 — 방장이 비행을 시작하기를 기다리는 중':'연결됨 — 방장의 비행을 함께 보고 있어요')+'</p>'+people()+chatBox()+voiceBox()+nameRow()+'<p>방장이 기장이고 참가자는 객실에서 같은 기체를 타요.</p><div class="row"><button id="nDis">연결 끊기</button><button id="nX">닫기</button></div>'}
  else if(NET.mode==='guest'&&s==='closed'){h+='<p style="color:#ff9b9b">연결이 끊겼어요.</p>'+diagBox()+'<p>방장 화면의 \'다시 연결\'로 새 QR을 만들게 하고 스캔하면 비행이 이어져요. 그동안 이 기기에서 계속 비행해도 돼요.</p><div class="row"><button id="nScan">카메라로 QR 스캔</button><button id="nPasteI">붙여넣기</button></div><textarea id="nIn" placeholder="연결 코드"></textarea><div class="row"><button id="nJoinGo">다시 연결</button><button id="nDis">나가기</button></div><div class="row"><button id="nX">이 기기에서 계속 비행</button></div>'}
  else if(NET.mode==='guest'&&(view==='ans'||s==='wait'||s==='offer')){h+='<p>방장에게 아래 응답 코드를 보여 주세요. 방장이 카메라로 QR을 찍으면 코드가 텍스트로 나와요. 복사해서 방장 화면에 붙여 넣으면 연결돼요.</p>'+(acode?'<div class="qr">'+qrSvg(acode)+'</div>':'')+'<textarea id="nCode" readonly>'+esc(acode||'만드는 중…')+'</textarea><div class="row"><button id="nCopy">코드 복사</button><button id="nShare">공유</button></div>'+diagBox()+nameRow()+'<div class="row"><button id="nBack">처음으로</button></div>'}
  else if(view==='join'){h+='<p>방장 화면의 QR을 카메라로 스캔하거나, 받은 연결 코드를 붙여 넣으세요.</p>'+nameRow()+'<textarea id="nIn" placeholder="연결 코드"></textarea><div class="row"><button id="nScan">카메라로 QR 스캔</button></div><div class="row"><button id="nPasteI">붙여넣기</button><button id="nJoinGo">참가</button></div><div class="row"><button id="nBack">뒤로</button></div>'}
@@ -105,7 +108,10 @@ function bind(){const on=(id,f)=>{const b=$(id);if(b)b.onclick=f};
  on('nStun',()=>{NET.setStun(!NET.useStun());ok=NET.useStun()?'인터넷 경유를 켰어요 — 코드를 새로 만들어 다시 주고받으세요':'인터넷 경유를 껐어요 — 코드를 새로 만들어 다시 주고받으세요';render()});
  pn.querySelectorAll('[data-fol]').forEach(b=>b.onclick=()=>{const id=+b.dataset.fol;NETV.setFollow(NETV.follow()===id?-1:id);render()});
  on('nGive',()=>{NET.HO.giveBack();render()});
- pn.querySelectorAll('[data-ho]').forEach(b=>b.onclick=()=>{const id=+b.dataset.ho;if(NET.HO.to===id)NET.HO.take();else NET.HO.give(id);render()});
+ pn.querySelectorAll('[data-ho]').forEach(b=>b.onclick=()=>{const id=+b.dataset.ho;if(NET.HO.to===id)NET.HO.take();else{NET.HO.give(id,'full');if(NETV.roleOf(id)==='승객')NETV.setRole(id,'부기장')}render()});
+ pn.querySelectorAll('[data-hoe]').forEach(b=>b.onclick=()=>{const id=+b.dataset.hoe;NET.HO.give(id,'eng');if(NETV.roleOf(id)==='승객')NETV.setRole(id,'부기장');render()});
+ pn.querySelectorAll('[data-role]').forEach(b=>b.onchange=()=>{NETV.setRole(+b.dataset.role,b.value);render()});
+ {const ci=$('nChatIn'),go=()=>{if(ci&&NETV.say(ci.value))ci.value='';chatPaint()};if(ci)ci.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();go()}};on('nChatGo',go);chatPaint()}
  pn.querySelectorAll('[data-re]').forEach(b=>b.onclick=()=>invite(+b.dataset.re));
  pn.querySelectorAll('[data-kick]').forEach(b=>b.onclick=()=>{NET.drop(+b.dataset.kick);render()});
  {const nm=$('nName');if(nm)nm.oninput=()=>NETV.setName(nm.value)}
@@ -116,8 +122,8 @@ async function joinWith(t){msg=ok='';acode='';if(busy)return;busy=1;try{const m=
   if(m.seed!==SEED||m.size!==MAPKEY||m.aci!==ACI){pend={m,code:t.replace(/\s+/g,'')};view='match';busy=0;return render()}
   acode=await NET.joinRoom(t);view='ans'}catch(e){msg='참가하지 못했어요: '+e.message}busy=0;render()}
 const R_=()=>{updateChip();if(pn.classList.contains('open')&&!(document.activeElement&&document.activeElement.matches&&document.activeElement.matches('#netPn input,#netPn textarea')))render()};
-NET.on('mic',R_);NET.on('state',R_);NET.on('peers',R_);NET.on('diag',R_);
-NET.on('open',id=>{if(NET.mode==='host'&&inv.id===id)inv={id:0,code:''};updateChip();if(pn.classList.contains('open')){render();const w=NET.mode==='guest'&&inMenuNow();if(!w&&!inMenuNow())setTimeout(()=>{if(NET.mode==='guest'||!NET.peers.size||![...NET.peers.values()].some(p=>p.state==='wait'))close()},1500)}});
+NET.on('mic',R_);NET.on('state',R_);NET.on('peers',R_);NET.on('diag',R_);NET.on('speak',R_);NET.on('stats',R_);NETV.onChat(chatPaint);
+NET.on('open',id=>{ok='';if(NET.mode==='host'&&inv.id===id)inv={id:0,code:''};updateChip();if(pn.classList.contains('open')){render();const w=NET.mode==='guest'&&inMenuNow();if(!w&&!inMenuNow())setTimeout(()=>{if(NET.mode==='guest'||!NET.peers.size||![...NET.peers.values()].some(p=>p.state==='wait'))close()},1500)}});
 NET.on('m:hello',()=>setTimeout(()=>{if(pn.classList.contains('open')&&NET.state==='open'&&NET.mode==='guest')close()},600));
 NETV.on(R_);
 NET.on('close',o=>{updateChip();msg=NET.mode==='guest'?'':(o&&o.id>0?pname(o.id)+' 연결이 끊겼어요':'');if(NET.mode==='guest'&&o&&o.why!=='local'){pn.classList.remove('full');open()}else if(pn.classList.contains('open'))render()});

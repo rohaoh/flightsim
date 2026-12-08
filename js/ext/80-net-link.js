@@ -13,7 +13,8 @@
 (function(){'use strict';
 if(/[?&]nonet/.test(location.search)||typeof RTCPeerConnection==='undefined'){window.NET={ok:0};return}
 const NET=window.NET={ok:1,mode:null,state:'idle',peers:new Map(),id:0,room:'',meta:null,h:{},max:3,vol:1,mic:null,micState:'off',t0:0,diag:null};
-NET.RELAY=new Set(['V','W']);
+NET.RELAY=new Set(['V','W','Ch']);
+NET.speaking=new Set();NET.rtt={};
 NET.emitHO=()=>emit('peers');
 const emit=(n,a,b)=>{for(const f of NET.h[n]||[])try{f(a,b)}catch(e){console.error('[net]',n,e)}};
 NET.on=(n,f)=>{(NET.h[n]||(NET.h[n]=[])).push(f)};
@@ -113,20 +114,21 @@ NET.open=()=>{for(const p of NET.peers.values())if(p.open)return true;return fal
 NET.count=()=>{let n=0;for(const p of NET.peers.values())if(p.open)n++;return n};
 NET.openIds=()=>[...NET.peers.values()].filter(p=>p.open).map(p=>p.id);
 /* ---- 음성: 방장이 믹서 ---- */
-const VX={ctx:null,micSrc:null,micGain:null};
+const VX={ctx:null,micSrc:null,micGain:null,micAn:null};
+function mkAn(p,c){try{p.an=c.createAnalyser();p.an.fftSize=1024;p.src.connect(p.an)}catch(e){p.an=null}}
 const audioTr=p=>p.pc.getTransceivers().find(t=>t.receiver&&t.receiver.track&&t.receiver.track.kind==='audio');
 function ctxGet(){if(!VX.ctx){const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;try{VX.ctx=new C()}catch(e){return null}}if(VX.ctx.state==='suspended')VX.ctx.resume().catch(()=>{});return VX.ctx}
 function hubMix(){if(NET.mode!=='host'||!VX.ctx)return;const ps=[...NET.peers.values()].filter(p=>p.open&&p.dst);
- for(const p of NET.peers.values())if(p.src)try{p.src.disconnect()}catch(e){}
+ for(const p of NET.peers.values())if(p.src)try{p.src.disconnect();if(p.an)p.src.connect(p.an)}catch(e){}
  if(VX.micGain)try{VX.micGain.disconnect()}catch(e){}
  for(const d of ps){if(VX.micGain)try{VX.micGain.connect(d.dst)}catch(e){}for(const s of NET.peers.values())if(s!==d&&s.src&&s.open)try{s.src.connect(d.dst)}catch(e){}}}
 function hubPeerOpen(p){const c=ctxGet();if(!c)return;p.dst=c.createMediaStreamDestination();const tr=audioTr(p);
  if(tr){try{tr.direction='sendrecv'}catch(e){}tr.sender.replaceTrack(p.dst.stream.getAudioTracks()[0]).catch(()=>{})}
- if(p.stream&&!p.src)try{p.src=c.createMediaStreamSource(p.stream)}catch(e){}hubMix()}
+ if(p.stream&&!p.src)try{p.src=c.createMediaStreamSource(p.stream);mkAn(p,c)}catch(e){}hubMix()}
 function onTrack(p,e){if(e.track.kind!=='audio')return;const stream=e.streams&&e.streams[0]||new MediaStream([e.track]);p.stream=stream;
  let a=p.ael;if(!a){a=document.createElement('audio');a.autoplay=true;a.playsInline=true;a.style.display='none';document.body.appendChild(a);p.ael=a}
  a.srcObject=stream;a.volume=NET.vol;unlockAudio(a);
- if(NET.mode==='host'){const c=ctxGet();if(c){try{if(p.src)p.src.disconnect();p.src=c.createMediaStreamSource(stream)}catch(x){}hubMix()}}}
+ if(NET.mode==='host'){const c=ctxGet();if(c){try{if(p.src)p.src.disconnect();p.src=c.createMediaStreamSource(stream);mkAn(p,c)}catch(x){}hubMix()}}}
 function unlockAudio(a){const pr=a.play();if(pr&&pr.catch)pr.catch(()=>{if(!NET._u){NET._u=1;const f=()=>{document.removeEventListener('pointerdown',f,true);NET._u=0;for(const p of NET.peers.values())try{p.ael&&p.ael.play()}catch(e){}if(VX.ctx&&VX.ctx.state==='suspended')VX.ctx.resume()};document.addEventListener('pointerdown',f,true)}})}
 NET.unlockAudio=()=>{for(const p of NET.peers.values())if(p.ael&&p.ael.srcObject)unlockAudio(p.ael)};
 NET.setVolume=v=>{NET.vol=Math.max(0,Math.min(1,v));for(const p of NET.peers.values())if(p.ael)p.ael.volume=NET.vol};
@@ -135,7 +137,18 @@ NET.setMic=async on=>{
  if(!NET.open()&&!NET.peers.size)throw new Error('연결되어 있지 않아요');
  if(!NET.mic){if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error('이 브라우저는 마이크를 지원하지 않아요(HTTPS 필요)');
   try{NET.mic=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1}})}catch(e){NET.micState='denied';emit('mic',NET.micState);throw new Error('마이크 사용이 허용되지 않았어요')}
-  if(NET.mode==='host'){const c=ctxGet();if(!c)throw new Error('이 브라우저는 음성 믹서를 지원하지 않아요');VX.micSrc=c.createMediaStreamSource(NET.mic);VX.micGain=c.createGain();VX.micSrc.connect(VX.micGain);hubMix()}
+  if(NET.mode==='host'){const c=ctxGet();if(!c)throw new Error('이 브라우저는 음성 믹서를 지원하지 않아요');VX.micSrc=c.createMediaStreamSource(NET.mic);VX.micGain=c.createGain();VX.micSrc.connect(VX.micGain);VX.micAn=c.createAnalyser();VX.micAn.fftSize=1024;VX.micSrc.connect(VX.micAn);hubMix()}
   else{const p=NET.peers.get(0),tr=p&&audioTr(p);if(!tr)throw new Error('음성 통로가 없어요');try{tr.direction='sendrecv'}catch(e){}await tr.sender.replaceTrack(NET.mic.getAudioTracks()[0])}}
  NET.mic.getAudioTracks().forEach(t=>{t.enabled=true});if(VX.micGain)VX.micGain.gain.value=1;NET.micState='on';emit('mic',NET.micState);NET.unlockAudio();return NET.micState};
+/* ---- 말하는 중 표시(방장이 소리 크기를 재서 모두에게 알림) + 연결 지연 ---- */
+const lvl=an=>{if(!an)return 0;const b=new Uint8Array(an.fftSize);an.getByteTimeDomainData(b);let m=0;for(let i=0;i<b.length;i++){const v=Math.abs(b[i]-128)/128;if(v>m)m=v}return m};
+const hold=new Map();
+setInterval(()=>{if(NET.mode!=='host'||!VX.ctx)return;const now=performance.now(),on=new Set();
+ const chk=(id,an,enabled)=>{if(enabled&&lvl(an)>.04)hold.set(id,now+500);if((hold.get(id)||0)>now)on.add(id)};
+ chk(0,VX.micAn,NET.micState==='on');for(const p of NET.peers.values())if(p.open)chk(p.id,p.an,true);
+ const a=[...on].sort().join(),b=[...NET.speaking].sort().join();if(a!==b){NET.speaking=on;try{NET.sendR('Sp',[...on])}catch(e){}emit("speak")}},70);
+NET.on('m:Sp',a=>{if(NET.mode!=='guest'||!Array.isArray(a))return;NET.speaking=new Set(a.filter(x=>typeof x==='number'));emit('speak')});
+NET.on('state',s=>{if(s==='idle'||s==='closed'){NET.speaking=new Set();NET.rtt={};emit('speak')}});
+setInterval(async()=>{let ch=0;for(const p of NET.peers.values()){if(!p.open||p.dead)continue;try{const r=await p.pc.getStats();let rt=null;r.forEach(x=>{if(x.type==='candidate-pair'&&(x.nominated||x.selected)&&x.state==='succeeded'&&typeof x.currentRoundTripTime==='number')rt=Math.round(x.currentRoundTripTime*1000)});
+  if(rt!=null&&NET.rtt[p.id]!==rt){NET.rtt[p.id]=rt;ch=1}}catch(e){}}if(ch)emit('stats')},2500);
 })();

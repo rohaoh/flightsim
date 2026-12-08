@@ -38,5 +38,19 @@ function apply(p){try{
  if(wantCab){if(window.CABV&&CABV.set&&CABV.seat!==wantCab)CABV.set(wantCab)}
  else{if(window.CABV&&CABV.on&&CABV.set)CABV.set(0);if(typeof cm==='number'&&cm!==p.cm&&!(typeof st==='object'&&st&&st.dead))cm=p.cm}
 }catch(e){console.warn('[net] follow',e)}}
+/* ---------- 역할(방장이 정함) ---------- */
+const ROLES=['승객','부기장','승무원','관제'];V.ROLES=ROLES;V.roles=new Map();
+V.roleOf=id=>V.roles.get(id)||(id===0?'기장':'승객');
+V.setRole=(id,r)=>{if(NET.mode!=='host'||!ROLES.includes(r))return;V.roles.set(id,r);bRoles();emit()};
+function bRoles(to){if(NET.mode==='host')try{NET.sendR('Ro',{r:[...V.roles]},to)}catch(e){}}
+NET.on('m:Ro',o=>{if(NET.mode!=='guest'||!o||!Array.isArray(o.r))return;V.roles=new Map(o.r.filter(x=>Array.isArray(x)&&typeof x[0]==='number'&&ROLES.includes(x[1])));emit()});
+NET.on('open',id=>{if(NET.mode==='host')setTimeout(()=>bRoles(id),200)});
+/* ---------- 채팅 ---------- */
+V.chat=[];V.chatL=[];
+V.onChat=f=>V.chatL.push(f);
+function pushChat(from,name,x){const m={from,name:clean(name)||(from?'승객'+from:'기장'),x:String(x||'').replace(/[\u0000-\u001f]/g,' ').slice(0,200),t:Date.now()};if(!m.x.trim())return;V.chat.push(m);if(V.chat.length>60)V.chat.shift();for(const f of V.chatL)try{f(m)}catch(e){}return m}
+V.say=x=>{x=String(x||'').trim();if(!x||!NET.open())return false;pushChat(NET.id,V.me(),x);try{NET.sendR('Ch',{n:V.me(),x:x.slice(0,200)})}catch(e){}return true};
+NET.on('m:Ch',(o,from)=>{if(!o||typeof o.x!=='string')return;const m=pushChat(from,(V.peers.get(from)||{}).name||o.n,o.x);if(m)try{toast(m.name+': '+m.x.slice(0,60),'')}catch(e){}});
+NET.on('state',st=>{if(st==='idle')V.chat.length=0});
 V.setFollow=id=>{V.followId=id==null?-1:id;const p=V.peers.get(V.followId);if(p)apply(p);emit()};
 })();

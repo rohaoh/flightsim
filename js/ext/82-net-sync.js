@@ -57,6 +57,22 @@ NET.on('m:Hv',o=>{if(!isG()||!Array.isArray(o))return;VT.length=0;for(const x of
   const far=!g.visible||Math.hypot(g.position.x-v[1],g.position.z-v[3])>25;if(!g.visible)g.visible=true;
   if(far){g.position.set(v[1],v[2],v[3]);g.rotation.y=v[4]}else{g.position.x+=(v[1]-g.position.x)*k;g.position.y+=(v[2]-g.position.y)*k;g.position.z+=(v[3]-g.position.z)*k;let d=v[4]-g.rotation.y;d=Math.atan2(Math.sin(d),Math.cos(d));g.rotation.y+=d*k}
   if(v[5]&&g.scale.x!==v[5])g.scale.setScalar(v[5])}})(0);
+/* ---------- 차량 세부 동작(팔·호스·리프트·탑승교 등): 바뀐 마디만 보낸다 ---------- */
+const XN=['BELT','CTL','GPL','LNZ','CHG','SCS','FHS','FNZ'];
+function roots(){const a=vehs().map(g=>({g,sk:1}));for(const n of XN){let o;try{o=(0,eval)('typeof '+n+"!=='undefined'?"+n+':null')}catch(e){o=null}if(o&&o.isObject3D&&!a.some(x=>x.g===o))a.push({g:o,sk:0})}return a}
+let RT=null,RL=[],lastN=[];
+function nodes(){const rs=roots();if(!RT||RT.length!==rs.length){RT=rs;RL=rs.map(r=>{const l=[];r.g.traverse(o=>l.push(o));return l});lastN=rs.map(()=>[])}return RT}
+const q=(v,d)=>+v.toFixed(d);
+setInterval(()=>{if(!isH()||menu())return;nodes();const out=[];
+ for(let ri=0;ri<RT.length;ri++){const L=RL[ri],last=lastN[ri];for(let ni=RT[ri].sk?1:0;ni<L.length;ni++){const o=L[ni],e=o.rotation,k=[o.visible?1:0,q(o.position.x,2),q(o.position.y,2),q(o.position.z,2),q(e.x,3),q(e.y,3),q(e.z,3),q(o.scale.x,2),q(o.scale.y,2),q(o.scale.z,2)],j=k.join();
+   if(last[ni]!==j){last[ni]=j;out.push([ri,ni].concat(k))}}}
+ for(let i=0;i<out.length;i+=200)try{NET.sendR('Hn',out.slice(i,i+200))}catch(e){}},150);
+NET.on('open',()=>{RT=null});
+NET.on('m:Hn',a=>{if(!isG()||!Array.isArray(a))return;nodes();for(const x of a){if(!Array.isArray(x)||x.length<12)continue;const L=RL[x[0]],o=L&&L[x[1]];if(!o)continue;
+ o.visible=!!x[2];o.position.set(x[3],x[4],x[5]);o.rotation.set(x[6],x[7],x[8]);o.scale.set(x[9],x[10],x[11])}});
+/* ---------- 빨리감기·슬로모션 ---------- */
+setInterval(()=>{if(isH()&&typeof ff!=='undefined')try{NET.sendR('Ff',{f:ff,s:typeof slow!=='undefined'?slow:0})}catch(e){}},1500);
+NET.on('m:Ff',o=>{if(!isG()||!o||typeof ff==='undefined'||(window.PAUSE&&PAUSE.on))return;if(typeof o.f==='number'&&o.f>.01&&o.f<=64&&ff!==o.f)ff=o.f;if(typeof o.s==='number'&&typeof slow!=='undefined'&&slow!==o.s)slow=o.s});
 /* ---------- 택싱 경로 ---------- */
 const TG=()=>window.TaxiGuide;
 function sendRoute(to){const g=TG();if(!g||!g.route)return;try{const s=JSON.stringify(g.route);if(s.length<60000)NET.sendR('Tr',JSON.parse(s),to)}catch(e){}}
