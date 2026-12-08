@@ -25,15 +25,15 @@ function snap(){const p=P.position,q=P.quaternion,v=st.v,s={};
  return o}
 function sendHello(){if(typeof inMenu==='undefined'||inMenu||!st||!P)return;
  for(const id of NET.openIds()){if(G.hs.has(id))continue;G.hs.add(id);
-  NET.sendR('hello',{v:1,seed:SEED,size:MAPKEY,aci:ACI,cfg:{dep:CFG.dep,dst:CFG.dst,free:CFG.free?1:0,gate:CFG.gate|0,dgate:CFG.dgate|0,ring:CFG.ring|0},air:st.air?1:0},id)}}
-setInterval(()=>{if(NET.mode!=='host'||!NET.open())return;if(typeof inMenu!=='undefined'&&inMenu){G.hs.clear();return}sendHello();if(inMenu||!st)return;try{NET.sendF('S',snap())}catch(e){console.error('[net] snap',e)}},66);
+  NET.sendR('hello',{v:1,seed:SEED,size:MAPKEY,aci:ACI,cfg:G.keepCfg||{dep:CFG.dep,dst:CFG.dst,free:CFG.free?1:0,gate:CFG.gate|0,dgate:CFG.dgate|0,ring:CFG.ring|0},air:st.air?1:0},id)}}
+setInterval(()=>{if(NET.mode!=='host'||!NET.open())return;if(typeof inMenu!=='undefined'&&inMenu){G.hs.clear();G.keepCfg=null;return}sendHello();if(inMenu||!st)return;try{NET.sendF('S',snap())}catch(e){console.error('[net] snap',e)}},66);
 NET.on('open',id=>{if(NET.mode==='host')G.hs.delete(id);else{G.sent=0;G.buf.length=0;G.last=null}});
 NET.on('close',o=>{if(o&&NET.mode==='host')G.hs.delete(o.id)});
 /* ---------- 참가자: 받기 ---------- */
 NET.on('m:hello',h=>{if(NET.mode!=='guest'||!h||h.v!==1)return;
  if(h.seed!==SEED||h.size!==MAPKEY||h.aci!==ACI){NET.error='방장과 맵이나 기종이 달라요. 방장과 같은 설정으로 다시 열어 주세요.';NET.close();return}
  const fly=typeof inMenu!=='undefined'&&!inMenu&&G.hello&&G.hello.seed===h.seed,same=fly&&JSON.stringify(G.hello.cfg)===JSON.stringify(h.cfg);G.hello=h;G.on=1;
- if(!fly)startGuest(h);else if(same)try{toast('다시 연결됐어요','')}catch(e){}else{try{toast('방장이 새 비행을 시작했어요 — 같은 설정으로 이어 갑니다','')}catch(e){}if(typeof menuOpen==='function')menuOpen();setTimeout(()=>startGuest(h),400)}});
+ if(!fly)startGuest(h);else if(same){if(!(window.NETM&&NETM.quiet()))try{toast('다시 연결됐어요','')}catch(e){}}else{try{toast('방장이 새 비행을 시작했어요 — 같은 설정으로 이어 갑니다','')}catch(e){}if(typeof menuOpen==='function')menuOpen();setTimeout(()=>startGuest(h),400)}});
 NET.on('m:S',o=>{if(NET.mode!=='guest'||!o||!Array.isArray(o.p)||!Array.isArray(o.q)||!Array.isArray(o.v))return;
  for(const a of[o.p,o.q,o.v])for(const x of a)if(!fin(x))return;
  const b=G.buf;b.push({rt:performance.now(),p:o.p,q:o.q,v:o.v});if(b.length>40)b.splice(0,b.length-40);G.last=o;
@@ -60,7 +60,7 @@ function startGuest(h){const $=id=>document.getElementById(id),c=h.cfg||{},air=h
  set('mFree',c.dep);set('mDep',c.dep);set('mSt',air);set('pSt',air);set('mG',c.gate);set('pG',c.gate);set('pG2',c.dgate);set('mDst',c.dst);set('mRing',c.ring);
  if(typeof inMenu!=='undefined'&&inMenu&&typeof loadStart==='function'){const m=$('menu');loadStart(!!c.free)}
  setTimeout(()=>{if(window.CABV&&!CABV.on){const b=$('tbcab');if(b)b.click()}},4500)}
-NET.on('close',()=>{if(NET.mode==='guest'&&G.on){G.on=0;try{toast('연결이 끊겼어요 — 다시 연결하거나 이 기기에서 계속 비행해요','w')}catch(e){}}});
+NET.on('close',()=>{if(NET.mode==='guest'&&G.on){G.on=0;if(window.NETM&&NETM.canFail())return;try{toast('연결이 끊겼어요 — 다시 연결하거나 이 기기에서 계속 비행해요','w')}catch(e){}}});
 NET.on('state',s=>{if(s==='idle'){G.on=0;G.hs.clear()}});
 /* ---------- 참가자 쪽에서 건너뛰는 것 ---------- */
 const isG=()=>NET.mode==='guest'&&G.on;

@@ -6,27 +6,27 @@
  NET.HO={to:조종 중인 id(-1=방장), me:내가 조종권을 가졌는가}. 알림 'Co'(방장→모두), 반납 요청 'Cr'. `?nonet` 로 끈다. */
 (function(){'use strict';
 if(!window.NET||!NET.ok)return;
-const HO=NET.HO={to:-1,me:0,I:null,thr:null,t:0};
+const HO=NET.HO={to:-1,me:0,mode:'full',I:null,thr:null,t:0};
 const G=()=>NET.G||{},isG=()=>NET.mode==='guest'&&G().on,isH=()=>NET.mode==='host';
 const T_=(m,k)=>{try{toast(m,k||'')}catch(e){}};
 const nm=id=>(window.NETV&&NETV.peers.get(id)||{}).name||(id?'승객'+id:'기장');
 const emit=()=>{try{NET.emitHO&&NET.emitHO()}catch(e){}};
 const ALLOW=['gear','flap','spl','splStep','brk','rev','trm','apT','apOff','apAdj','apTo','goAround','engT','engSet','appr'];
 /* ---------- 방장: 넘기기/회수 ---------- */
-HO.give=id=>{if(!isH()||!NET.peers.get(id)||!NET.peers.get(id).open)return false;HO.to=id;HO.I=null;HO.t=0;NET.sendR('Co',{to:id});T_(nm(id)+'님에게 조종권을 넘겼어요');emit();return true};
-HO.take=()=>{if(!isH())return;const was=HO.to;HO.to=-1;HO.I=null;HO.thr=null;NET.sendR('Co',{to:-1});if(was>=0)T_('조종권을 되찾았어요');emit()};
+HO.give=(id,mode)=>{if(!isH()||!NET.peers.get(id)||!NET.peers.get(id).open)return false;HO.to=id;HO.mode=mode==='eng'?'eng':'full';HO.I=null;HO.t=0;NET.sendR('Co',{to:id,m:HO.mode});T_(nm(id)+'님에게 '+(HO.mode==='eng'?'스로틀·버튼':'조종권')+'을 넘겼어요');emit();return true};
+HO.take=()=>{if(!isH())return;const was=HO.to;HO.to=-1;HO.I=null;HO.thr=null;HO.mode='full';NET.sendR('Co',{to:-1});if(was>=0)T_('조종권을 되찾았어요');emit()};
 NET.on('close',o=>{if(isH()&&o&&o.id===HO.to)HO.take()});
-NET.on('open',id=>{if(isH()&&HO.to>=0)NET.sendR('Co',{to:HO.to},id)});
+NET.on('open',id=>{if(isH()&&HO.to>=0)NET.sendR('Co',{to:HO.to,m:HO.mode},id)});
 NET.on('m:Cr',(o,from)=>{if(isH()&&from===HO.to)HO.take()});
-NET.on('m:Co',o=>{if(NET.mode!=='guest'||!o||typeof o.to!=='number')return;const me=o.to===NET.id;HO.to=o.to;
- if(me&&!HO.me)T_('조종권을 받았어요 — 이제 이 기기로 조종해요 (R/F 스로틀, 스틱·터치 조종)');
+NET.on('m:Co',o=>{if(NET.mode!=='guest'||!o||typeof o.to!=='number')return;const me=o.to===NET.id;HO.to=o.to;HO.mode=o.m==='eng'?'eng':'full';
+ if(me&&!HO.me)T_(HO.mode==='eng'?'스로틀과 조종 버튼을 받았어요 (R/F 스로틀) — 스틱은 방장이 잡아요':'조종권을 받았어요 — 이제 이 기기로 조종해요 (R/F 스로틀, 스틱·터치 조종)');
  if(!me&&HO.me)T_('방장이 조종권을 되찾았어요');HO.me=me?1:0;if(me)HO.thr=typeof st==='object'&&st?st.thr:0;emit()});
 NET.on('state',s=>{if(s==='idle'||s==='closed'){HO.me=0;if(NET.mode!=='host')HO.to=-1}});
 HO.giveBack=()=>{if(NET.mode==='guest'&&HO.me)NET.sendR('Cr',{})};
 /* ---------- 방장: 입력 적용 ---------- */
 NET.on('m:Ci',(o,from)=>{if(!isH()||from!==HO.to||!o)return;const c=v=>Math.max(-1,Math.min(1,+v||0));HO.I={p:c(o.p),r:c(o.r),y:c(o.y)};if(typeof o.t==='number')HO.thr=Math.max(0,Math.min(1,o.t));HO.t=performance.now()});
-const live=()=>isH()&&HO.to>=0&&HO.I&&performance.now()-HO.t<800;
-if(typeof inp==='function'){const i0=inp;window.inp=inp=function(){return live()?{p:HO.I.p,r:HO.I.r,y:HO.I.y}:i0.apply(this,arguments)}}
+const live=()=>isH()&&HO.to>=0&&HO.I&&performance.now()-HO.t<800,liveI=()=>live()&&HO.mode!=='eng';
+if(typeof inp==='function'){const i0=inp;window.inp=inp=function(){return liveI()?{p:HO.I.p,r:HO.I.r,y:HO.I.y}:i0.apply(this,arguments)}}
 const clean=a=>Array.isArray(a)?a.slice(0,3).map(x=>typeof x==='number'||typeof x==='boolean'?x:typeof x==='string'?x.slice(0,24):0):[];
 NET.on('m:Cx',(o,from)=>{if(!isH()||from!==HO.to||!o||!ALLOW.includes(o.f))return;const f=window[o.f];if(typeof f==='function')try{f.apply(null,clean(o.a))}catch(e){console.warn('[net] Cx',e)}});
 /* ---------- 참가자: 입력 보내기 ---------- */
