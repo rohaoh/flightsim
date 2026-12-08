@@ -30,6 +30,22 @@ function qrSvg(t){try{const q=qrcode(0,'L');q.addData(t);q.make();return q.creat
 const normCode=t=>{const m=/FS[12][a-z]\.[\w\-]+/.exec(String(t||''));return m?m[0]:String(t||'').replace(/\s+/g,'')};
 const nameRow=()=>'<label for="nName">내 표시 이름</label><input id="nName" class="nm" maxlength="12" placeholder="'+esc(NETV.def())+'" value="'+esc(NETV.name)+'">';
 const peerLine=()=>{const v=NETV.peer;return v?'<p><b>'+esc(v.name)+'</b> · '+esc(NETV.where(v))+' · 시점: '+esc(NETV.label(v))+'</p>':''};
+/* 앱 안 카메라로 QR 스캔: BarcodeDetector 가 있으면 쓰고, 없으면 jsQR. 읽은 글자(링크든 코드든)를 돌려준다. */
+function scanQR(){return new Promise(async(res,rej)=>{
+ if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)return rej(new Error('이 브라우저는 카메라를 지원하지 않아요(HTTPS 필요)'));
+ let stream;try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280}},audio:false})}catch(e){return rej(new Error('카메라 사용이 허용되지 않았어요'))}
+ const ov=document.createElement('div');ov.id='netScan';ov.style.cssText='position:fixed;inset:0;z-index:10002;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;font:14px system-ui,sans-serif';
+ ov.style.setProperty('visibility','visible','important');
+ ov.innerHTML='<video playsinline muted autoplay style="width:100%;max-height:75vh;object-fit:cover;background:#000"></video><p style="margin:12px">QR을 화면 가운데에 맞춰 주세요</p><button style="min-height:44px;padding:0 24px">취소</button>';
+ document.body.appendChild(ov);const v=ov.querySelector('video'),cvs=document.createElement('canvas'),cx=cvs.getContext('2d',{willReadFrequently:true});v.srcObject=stream;
+ let done=0,bd=null;try{if(window.BarcodeDetector)bd=new BarcodeDetector({formats:['qr_code']})}catch(e){}
+ const end=(t,err)=>{if(done)return;done=1;clearInterval(iv);stream.getTracks().forEach(x=>x.stop());ov.remove();err?rej(err):res(t)};
+ ov.querySelector('button').onclick=()=>end(null,new Error('스캔을 취소했어요'));
+ try{await v.play()}catch(e){}
+ let busyF=0;const iv=setInterval(async()=>{if(done||busyF||!v.videoWidth)return;busyF=1;try{
+   if(bd){const r=await bd.detect(v);if(r&&r[0]&&r[0].rawValue)return end(r[0].rawValue)}
+   if(window.jsQR){const w=Math.min(720,v.videoWidth),h=Math.round(w*v.videoHeight/v.videoWidth);cvs.width=w;cvs.height=h;cx.drawImage(v,0,0,w,h);const d=cx.getImageData(0,0,w,h),r=jsQR(d.data,w,h,{inversionAttempts:'dontInvert'});if(r&&r.data)return end(r.data)}
+  }catch(e){}finally{busyF=0}},180)})}
 async function paste(){try{return await navigator.clipboard.readText()}catch(e){return ''}}
 let view='home',code='',msg='',ok='',busy=0;
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -43,8 +59,8 @@ function render(){
  let h='<h3>함께 비행</h3>';const s=NET.state;
  if(s==='open'){h+='<p class="ok">'+esc(status())+'</p>'+peerLine()+'<div class="row"><button id="nFol">'+(NETV.follow?'상대 시점 따라가기 끄기 (켜짐)':'상대 시점 따라가기')+'</button></div>'+nameRow()+'<p>방장이 기장이고, 참가자는 승객(객실 시점)으로 같은 기체를 타요. 참가자는 조종할 수 없어요.</p><div class="row"><button id="nMic">'+(NET.micState==='on'?'마이크 끄기 (켜짐)':'마이크 켜기')+'</button></div><div class="row" style="align-items:center"><span>상대 음량</span><input id="nVol" type="range" min="0" max="100" value="'+Math.round(NET.vol*100)+'" style="flex:1"></div><p>음성 대화: 마이크를 켜면 서로 말이 들려요. 같은 방에 있으면 헤드폰을 쓰세요(울림 방지).</p><div class="row"><button id="nDis">연결 끊기</button><button id="nX">닫기</button></div>'}
  else if(view==='home'){h+='<p>서버 없이 같은 Wi-Fi의 기기끼리 한 기체를 함께 타요. 기종·제조사는 상관없어요. 링크나 QR을 한 번씩 주고받아 연결해요. 시작 화면에서도 방을 만들 수 있어요.</p>'+nameRow()+'<div class="row"><button id="nHost">방 만들기 (기장)</button><button id="nJoin">참가하기 (승객)</button></div><div class="row"><button id="nX">닫기</button></div>'}
- else if(view==='host'){h+='<p>1. 아래 공유 링크를 참가자에게 보내세요(메시지·AirDrop 등). 링크를 열면 바로 참가 화면이 전체 화면으로 떠요.</p><textarea id="nCode" readonly>'+esc(code?qrUrl('fsc',code):'만드는 중…')+'</textarea><div class="row"><button id="nCopy">링크 복사</button><button id="nShare">공유</button></div>'+(code?'<p>또는 참가자가 카메라로 이 QR을 찍으면 링크가 열려요.</p><div class="qr">'+qrSvg(qrUrl('fsc',code))+'</div>':'')+nameRow()+'<p>2. 참가자가 돌려준 응답 코드를 붙여 넣고 연결하세요.</p><textarea id="nAns" placeholder="응답 코드"></textarea><div class="row"><button id="nPasteA">붙여넣고 연결</button><button id="nGo">연결</button><button id="nBack">뒤로</button></div>'}
- else if(view==='guest'){h+=(code?'<p>방장에게 아래 응답 코드를 보여 주세요. 방장이 카메라로 QR을 찍으면 코드가 텍스트로 나와요. 복사해서 방장 화면에 붙여 넣으면 연결돼요.</p><div class="qr">'+qrSvg(code)+'</div><textarea id="nCode" readonly>'+esc(code)+'</textarea><div class="row"><button id="nCopy">코드 복사</button><button id="nShare">공유</button></div>'+nameRow():'<p>방장이 보낸 연결 코드나 링크를 붙여 넣으세요.</p>'+nameRow()+'<textarea id="nIn" placeholder="연결 코드"></textarea><div class="row"><button id="nPasteI">붙여넣기</button><button id="nJoinGo">참가</button><button id="nBack">뒤로</button></div>')+(code?'<div class="row"><button id="nBack">처음으로</button></div>':'')}
+ else if(view==='host'){h+='<p>1. 아래 공유 링크를 참가자에게 보내세요(메시지·AirDrop 등). 링크를 열면 바로 참가 화면이 전체 화면으로 떠요.</p><textarea id="nCode" readonly>'+esc(code?qrUrl('fsc',code):'만드는 중…')+'</textarea><div class="row"><button id="nCopy">링크 복사</button><button id="nShare">공유</button></div>'+(code?'<p>또는 참가자가 카메라로 이 QR을 찍으면 링크가 열려요.</p><div class="qr">'+qrSvg(qrUrl('fsc',code))+'</div>':'')+nameRow()+'<p>2. 참가자가 돌려준 응답 코드를 붙여 넣고 연결하세요.</p><textarea id="nAns" placeholder="응답 코드"></textarea><div class="row"><button id="nScan">카메라로 QR 스캔</button><button id="nPasteA">붙여넣고 연결</button><button id="nGo">연결</button><button id="nBack">뒤로</button></div>'}
+ else if(view==='guest'){h+=(code?'<p>방장에게 아래 응답 코드를 보여 주세요. 방장이 카메라로 QR을 찍으면 코드가 텍스트로 나와요. 복사해서 방장 화면에 붙여 넣으면 연결돼요.</p><div class="qr">'+qrSvg(code)+'</div><textarea id="nCode" readonly>'+esc(code)+'</textarea><div class="row"><button id="nCopy">코드 복사</button><button id="nShare">공유</button></div>'+nameRow():'<p>방장이 보낸 연결 코드나 링크를 붙여 넣으세요.</p>'+nameRow()+'<textarea id="nIn" placeholder="연결 코드"></textarea><div class="row"><button id="nScan">카메라로 QR 스캔</button><button id="nPasteI">붙여넣기</button><button id="nJoinGo">참가</button><button id="nBack">뒤로</button></div>')+(code?'<div class="row"><button id="nBack">처음으로</button></div>':'')}
  else if(view==='match'){h+='<p>방장과 맵 또는 기종이 달라요. 같은 설정으로 다시 열고 자동으로 이어 갈게요.</p><div class="row"><button id="nReopen">맞춰서 다시 열기</button><button id="nBack">뒤로</button></div>'}
  h+='<div class="msg'+(ok?' ok':'')+'" id="nMsg">'+esc(msg||ok||status())+'</div>';pn.innerHTML=h;bind()}
 function bind(){const on=(id,f)=>{const b=$(id);if(b)b.onclick=f};
@@ -60,6 +76,10 @@ function bind(){const on=(id,f)=>{const b=$(id);if(b)b.onclick=f};
  on('nPasteA',async()=>{const t=normCode(await paste());if(/^FS[12][ra]/.test(t)&&$('nAns')){$('nAns').value=t;msg=ok='';try{await NET.acceptAnswer(t);ok='연결 중…'}catch(e){msg=e.message}render()}else{msg='붙여넣지 못했어요 — 칸을 길게 눌러 붙여 넣어 주세요';render()}});
  on('nPasteI',async()=>{const t=normCode(await paste());if(/^FS[12][zo]/.test(t)&&$('nIn')){$('nIn').value=t;joinWith(t)}else{msg='붙여넣지 못했어요 — 칸을 길게 눌러 붙여 넣어 주세요';render()}});
  on('nJoinGo',()=>joinWith(normCode(($('nIn')||{}).value||'')));
+ on('nScan',async()=>{msg=ok='';let t='';try{t=normCode(await scanQR())}catch(e){msg=e.message;return render()}
+  if(/^FS[12][ra]/.test(t)&&NET.mode==='host'){try{await NET.acceptAnswer(t);ok='연결 중…'}catch(e){msg=e.message}render()}
+  else if(/^FS[12][zo]/.test(t)&&view==='guest'&&!code){joinWith(t)}
+  else{msg='이 화면에서 쓸 수 없는 QR이에요';render()}});
  on('nFol',()=>{NETV.setFollow(!NETV.follow);render()});
  {const nm=$('nName');if(nm)nm.oninput=()=>NETV.setName(nm.value)}
  on('nReopen',()=>{const m=pend.m;try{sessionStorage.setItem('fs_join',pend.code);localStorage.setItem('sim_ac',String(m.aci));localStorage.setItem('sim_map',String(m.size))}catch(e){}
