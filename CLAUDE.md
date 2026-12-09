@@ -60,6 +60,8 @@
 - JS 프로파일(CDP Profiler, 소프트웨어 렌더, 지상 25초): 메인 스레드의 97%가 GL 대기((program))이고 JS 는 3%뿐. JS 쪽 상위는 updateMatrixWorld 0.4%, 지형 noise(nz) 0.2%, 99d tiny 0.2%, 배칭 watch/scan 각 0.1% 로 우리 모듈의 프레임당 JS 비용은 무시할 수준. 실기기 병목(그리기 명령·GPU)은 이 환경에서 못 잼.
 - 컨텍스트 손실(WEBGL_lose_context)은 소프트웨어 환경에서 손실->복구->렌더 정상 확인.
 
+- 기체 시스템(05-aircraft.js): 기종은 `ACT` 항목, 형상은 `TY.spec`(기본값 `SPD`, 날개·윙렛·꼬리·동체·재질), 엔진은 `TY.eng`(위치·종류 fan/prop·장착 wing/fuse/tail/nose). 전부 기본이면 예전 모델과 같은 구조(래퍼 그룹을 만들지 않음). 면적·항력(CD0/CDI)·질량·추력·연료는 `aeroOf` 가 형상에서 계산(`acStats` 는 빌드 없이). 엔진은 좌/우 2개 뱅크로 묶어 물리·계기를 유지(`EW`/`EA`/`ew(i)`/`ENBK`), 엔진별 파손은 `engPick`/`engDrop`. 기본 7종(SK-200/RJ-100/SK-300/TP-70/SK-900/BJ-50/TJ-400) 뒤에 사용자 커스텀 기체(`sim_custom`, 최대 `CUSMAX`)가 붙는다. 편집기는 `js/ext/88-acedit.js`(선택 화면의 '기체 편집'). 컨테이너에는 GPU가 없어 외형은 사용자가 직접 확인(논리 검증은 aeroOf/makeEng 를 노드에서 돌려 확인).
+
 ---
 
 **[수정 가능 영역 끝]**

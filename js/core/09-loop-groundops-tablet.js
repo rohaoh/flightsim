@@ -17,7 +17,7 @@
   {t:()=>'APU 시동 중… '+Math.round(APU.n*100)+'% (AVAIL 점등까지 대기)',w:'',h:/^$/,ok:()=>APU.n>=1},
   {t:'APU BLEED 켜기',w:OV+' APU',h:/오버헤드: APU BLEED/,ok:()=>APU.bl},
   {t:'엔진 1 시동',w:'오버헤드 ENG 또는 중앙 페데스탈 스위치',h:/^엔진 1 시동|오버헤드: ENG 1$/,ok:()=>!st.cut[0]},
-  {t:'엔진 2 시동',w:'오버헤드 ENG 또는 중앙 페데스탈 스위치',h:/^엔진 2 시동|오버헤드: ENG 2$/,ok:()=>!st.cut[1]},
+  {t:'엔진 2 시동',w:'오버헤드 ENG 또는 중앙 페데스탈 스위치',h:/^엔진 2 시동|오버헤드: ENG 2$/,ok:()=>!ENBK[1]||!st.cut[1]},
   {t:'APU MASTER 끄기 (선택, 엔진은 계속 가동)',w:OV+' APU',h:/오버헤드: APU MASTER/,ok:()=>!APU.am},
   {t:'파킹 브레이크 해제 (ABRK)',w:'정면 하단 패널',h:/^ABRK$/,ok:()=>!st.brake}];
  let on=0,gi=0,done=0;
@@ -210,7 +210,7 @@ window.autoSys=dt=>{if(!st||st.dead||st.ej)return;const A=st.as||(st.as={ph:'',d
  else{if(A.air&&(st.pb||(st.v.length()<4&&st.thr>.3&&!st.rev)))A.air=0;ph=A.air?'post':'pre'}
  if(ph!=A.ph){A.ph=ph;A.done={};A.t=1}
  if(!ASYS||cm==1)return;A.t-=dt;if(A.t>0)return;
- const eng=!st.cut[0]&&!st.cut[1],L=[];
+ const eng=(!ENBK[0]||!st.cut[0])&&(!ENBK[1]||!st.cut[1]),L=[];
  const add=(k,need,fn,msg)=>{if(!A.done[k])L.push([k,need,fn,msg])};
  const flapTo=(n,up)=>{const k='f'+n;add(k,up?st.flap<n:st.flap>n,()=>{st.flap=n},'플랩 '+(n||'수납'))};
  const spl=()=>add('spl',st.spl>0,()=>{st.spl=0},'에어브레이크 수납');
@@ -650,9 +650,9 @@ $('mGoF').onclick=()=>acOpen(1);$('mGoP').onclick=()=>acOpen(0);
  const PS=new THREE.Scene(),pc=new THREE.PerspectiveCamera(32,1.6,.5,800),PMC={},floor=new THREE.Mesh(new THREE.CircleGeometry(90,64).rotateX(-Math.PI/2),new THREE.MeshStandardMaterial({color:0x16222e,roughness:.9,metalness:0}));
  PS.background=new THREE.Color(0x0b1a2a);const hh=new THREE.HemisphereLight(0xdbeafe,0x334455,.8);PS.add(hh);{const a=new THREE.DirectionalLight(0xfff3dc,2.4);a.position.set(30,50,40);PS.add(a);const b=new THREE.DirectionalLight(0x9fc8ff,.9);b.position.set(-40,20,-30);PS.add(b);window.acLs=[[hh,.8],[a,2.4],[b,.9]]}PS.add(floor);
  let cur=null,yaw=.7,pit=.22,zm=1,drag=0,lx=0,ly=0,idle=0,lt=0,rt=null,buf=null,img=null,cw=0,ch=0;const cv=$('acC'),cx=cv.getContext('2d');
- const mk=k=>{const sv={P,mdl,fus,wingG,engO,tailG,gearG,stump,surf,strobe,CK,ACI,HG,HB,FMAX,FB,TT,TMK,EM,WA,VR,PXL,PXH,LTS,CD0,CDI,ENGS,EW,EA,EHW};let pm=null,fans=[],lts=null;
+ const mk=k=>{const sv={P,mdl,fus,wingG,engO,tailG,gearG,stump,surf,strobe,CK,ACI,HG,HB,FMAX,FB,TT,TMK,EM,WA,VR,PXL,PXH,LTS,CD0,CDI,ENGS,EW,EA,EHW,ENBK};let pm=null,fans=[],lts=null;
   try{wingG=[];engO=[];surf=[];strobe=[];ACI=k;build();pm=P;S.remove(pm);lts=LTS;fans=engO.map(e=>e.fan);pm.traverse(o=>{if(o.isMesh&&o.material&&o.material.envMapIntensity!==undefined)o.material.envMapIntensity=1.15})}
-  finally{({P,mdl,fus,wingG,engO,tailG,gearG,stump,surf,strobe,CK,ACI,HG,HB,FMAX,FB,TT,TMK,EM,WA,VR,PXL,PXH,LTS,CD0,CDI,ENGS,EW,EA,EHW}=sv)}
+  finally{({P,mdl,fus,wingG,engO,tailG,gearG,stump,surf,strobe,CK,ACI,HG,HB,FMAX,FB,TT,TMK,EM,WA,VR,PXL,PXH,LTS,CD0,CDI,ENGS,EW,EA,EHW,ENBK}=sv)}
   pm.updateMatrixWorld(true);const bx=new THREE.Box3();{const tb=new THREE.Box3();pm.traverse(o=>{if(!o.isMesh||o.userData.bm||!o.geometry)return;o.geometry.boundingBox||o.geometry.computeBoundingBox();tb.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld);bx.union(tb)})}const c=bx.getCenter(new THREE.Vector3()),sz=bx.getSize(new THREE.Vector3());pm.position.sub(c);const g=new THREE.Group();g.add(pm);return{g,fans,lts,r:sz.length()/2,fy:bx.min.y-c.y-.05}};
  const show=k=>{if(cur)PS.remove(cur.g);cur=PMC[k]||(PMC[k]=mk(k));PS.add(cur.g);floor.position.y=cur.fy;zm=1};
  const fit=()=>{const w=Math.min(760,Math.round(cv.clientWidth*Math.min(devicePixelRatio||1,1.5))),h=Math.min(520,Math.round(cv.clientHeight*Math.min(devicePixelRatio||1,1.5)));if(w<8||h<8||(w==cw&&h==ch))return;cw=w;ch=h;cv.width=w;cv.height=h;if(!rt){rt=new THREE.WebGLRenderTarget(w,h);rt.texture.encoding=THREE.sRGBEncoding}rt.setSize(w,h);img=cx.createImageData(w,h);buf=new Uint8Array(w*h*4);pc.aspect=w/h;pc.updateProjectionMatrix()};
@@ -666,9 +666,10 @@ $('mGoF').onclick=()=>acOpen(1);$('mGoP').onclick=()=>acOpen(0);
  cv.addEventListener('wheel',e=>{e.preventDefault();zm=Math.max(.55,Math.min(1.8,zm*(e.deltaY>0?1.08:.92)));idle=2.5},{passive:false});
  const row=(k,v)=>'<div>'+k+'<b>'+v+'</b></div>';
  const draw=()=>{const t=ACT[K>>1],l=ACL[t.al[K&1]];[...L.children].forEach((b,i)=>b.classList.toggle('on',i==K));show(K);
-  $('acI').innerHTML=row('기종',t.n)+row('항공사',l.n)+row('좌석 (탑승객)',t.px[0]+'~'+t.px[1]+'명')+row('전장',(21.4*t.s*t.l*((t.spec&&t.spec.fl)||1)).toFixed(1)+' m')+row('날개폭',(18*t.s*((t.spec&&t.spec.ws)||1)).toFixed(1)+' m')+row('엔진',(t.eng?t.eng.length:2)+'발 '+(t.eng&&t.eng.some(e=>e.kind==='prop')?'터보프롭':'터보팬'))+row('엔진 출력 (1기)',(t.t/1000)+' kN')+row('연료 탑재',(t.f/1000)+' t')+row('운항 중량 (만재)',((t.em+t.f)/1000).toFixed(0)+' t')+row('연료 소모','표준 대비 ×'+(t.fb*(t.eng?t.eng.length:2)/2/6).toFixed(1))+row('등록번호',l.r)};
- ACT.forEach((t,i)=>t.al.forEach((a,j)=>{const b=document.createElement('button');b.innerHTML='<span><i class="sw" style="background:'+hx(ACL[a].a)+'"></i>'+t.n+'</span><small>'+ACL[a].n+' · '+t.px[0]+'~'+t.px[1]+'석</small>';b.onclick=()=>{K=i*2+j;draw()};L.appendChild(b)}));
- window.acOpen=f=>{FR=f;K=ACI;$('acp').hidden=false;window.acOn=1;draw()};
+  $('acI').innerHTML=row('기종',t.n)+row('항공사',l.n)+row('좌석 (탑승객)',t.px[0]+'~'+t.px[1]+'명')+row('전장',(21.4*t.s*t.l*((t.spec&&t.spec.fl)||1)).toFixed(1)+' m')+row('날개폭',(18*t.s*((t.spec&&t.spec.ws)||1)).toFixed(1)+' m')+row('엔진',(t.eng?t.eng.length:2)+'발 '+(t.eng&&t.eng.some(e=>e.kind==='prop')?'터보프롭':'터보팬'))+row('엔진 출력 (1기)',(t.t/1000)+' kN')+row('연료 탑재',(t.f/1000)+' t')+row('운항 중량 (만재)',((t.em+t.f)/1000).toFixed(0)+' t')+row('연료 소모','표준 대비 ×'+(t.fb*(t.eng?t.eng.length:2)/2/6).toFixed(1))+row('등록번호',l.r)+(()=>{try{const a=acStats(t);return row('날개 면적',a.WA.toFixed(0)+' m²')+row('종횡비',a.AR.toFixed(1))+row('추정 양항비',a.LD.toFixed(1))}catch(e){return ''}})()};
+const fill=()=>{L.innerHTML='';ACT.forEach((t,i)=>t.al.forEach((a,j)=>{const b=document.createElement('button');b.innerHTML='<span><i class="sw" style="background:'+hx(ACL[a].a)+'"></i>'+t.n+'</span><small>'+ACL[a].n+' · '+t.px[0]+'~'+t.px[1]+'석</small>';b.onclick=()=>{K=i*2+j;draw()};L.appendChild(b)}))};fill();
+ window.acHook={K:()=>K,sel:k=>{K=k;draw()},fill:()=>{Object.keys(PMC).forEach(k=>{const t=ACT[k>>1];if(!t||t.cus)delete PMC[k]});fill();K=Math.min(K,ACT.length*2-1);draw()},refresh:k=>{delete PMC[k];if(K===k)draw()}};
+ window.acOpen=f=>{FR=f;K=Math.min(ACI,ACT.length*2-1);$('acp').hidden=false;window.acOn=1;draw()};
  $('acBk').onclick=()=>$('acp').hidden=true;
  $('acGo').onclick=()=>{ACI=K;try{localStorage.setItem('sim_ac',ACI)}catch(e){}$('acp').hidden=true;loadStart(FR)}}$('rm').onclick=menuOpen;
 addEventListener('keydown',e=>{if(inMenu)e.stopImmediatePropagation()},true);
