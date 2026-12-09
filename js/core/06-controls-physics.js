@@ -254,7 +254,7 @@ function readyRwy(){APU.b1=APU.b2=1;APU.am=APU.as=APU.bl=APU.ag=APU.n=0;st.cut=[
 function apuReset(air){APU.b1=APU.b2=air?1:0;APU.am=APU.as=APU.bl=APU.ag=0;APU.n=0}
 const apuOk=()=>APU.am&&APU.n>=1,bat=()=>APU.b1||APU.b2,gpuOk=()=>GPS.ph==2,elec=()=>!!(bat()||gpuOk()); // 기체 전원: 배터리 1·2 중 하나라도 켜져 있어야 객실등·외부등·와이퍼 작동
 function apuTick(dt){if(!st||!st.fuel&&st.fuel!==0)return;if(APU.am&&st.fuel>0){if(APU.as){APU.n=Math.min(1,APU.n+dt/9);if(APU.n>=1){APU.as=0;toast('APU AVAIL — 이제 APU BLEED를 켜세요','g')}}}else{APU.as=0;APU.n=Math.max(0,APU.n-dt/7)}if(!APU.am&&APU.n<=0){APU.bl=0;APU.ag=0}}
-function engSet(i,on){if(!ew(i)||st.edead[i])return toast('엔진'+(i+1)+' 파손 — 사용 불가','w');(st.man||(st.man=[0,0]))[i]=on?0:1;if(on&&st.hnd)st.hnd[i]=0;
+function engSet(i,on){if(!ENBK[i])return;if(!ew(i)||st.edead[i])return toast('엔진'+(i+1)+' 파손 — 사용 불가','w');(st.man||(st.man=[0,0]))[i]=on?0:1;if(on&&st.hnd)st.hnd[i]=0;
  if(on){const ckv=cm==1&&!st.dead;if(!ckv&&!st.air&&!bat())APU.b1=APU.b2=1;if(!st.air&&ckv&&!(!st.cut[1-i]||(apuOk()&&APU.bl)))return toast('엔진 시동엔 블리드 공기가 필요해요 — APU 시동 → APU BLEED (상단 가이드 버튼)','w');if(st.fire[i]>0)return toast('엔진'+(i+1)+' 화재 중 — 시동 불가','w');if(st.fsys&&st.fuel<=0)return toast('연료 없음 — 시동 불가','w');st.cut[i]=0;toast('엔진'+(i+1)+' 시동','g')}else{st.cut[i]=1;toast('엔진'+(i+1)+' 정지')}}
 function engT(i){if(st.dead||st.ej)return;if(i<2)engSet(i,!!st.cut[i]);else{const on=st.cut[0]&&st.cut[1]?1:0;engSet(0,on);engSet(1,on)}}
 function fuelT(){if(st.dead)return;st.fsys^=1;FS=st.fsys;toast(st.fsys?'연료 시스템 ON — 연료 소모 · 연료 구역(주황 기둥)에서 충전':'연료 시스템 OFF — 연료 무한',st.fsys?'g':'w')}

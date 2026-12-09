@@ -14,19 +14,19 @@ const _wY=(X,s)=>-.33+(s.wy||0)-.33*((s.fd||1)-1)+(.08+(s.wd||0))*X,
 {const A=(t,spec,eng)=>{t.spec=spec;t.eng=eng;ACT.push(t)};
  // 터보프롭 지역기: 고익, T형 꼬리, 가는 날개, 프롭 2발
  {const sp={ws:1.1,wc:.72,wtp:.8,wd:-.05,wy:1.45,fd:.88,wl:0,hs:.85,vs:1.1,tt:1,gx:1.2};
-  A({n:'TP-70 터보프롭',s:1.35,l:.9,e:.85,t:36000,em:13500,w:62,vr:48,fb:2.2,f:5200,px:[48,72],al:[1,3],tmk:.9,crz:96},sp,
+  A({n:'TP-70 터보프롭',s:1.35,l:.9,e:.85,t:36000,em:16000,w:85,vr:48,fb:2.2,f:5200,px:[48,72],al:[1,3],tmk:.9,crz:96},sp,
    [-1,1].map(sd=>({x:sd*3.9,y:_wY(3.9,sp)-.38,z:_wLE(3.9,sp)+.4,sc:.85,kind:'prop',mount:'wing',blades:4})))}
  // 4발 초대형기
  {const sp={ws:1.2,wc:1.08,wsw:.08,wlh:1.2,hs:1.2,vs:1.25,vc:1.1,fd:1.18,fl:1.15};
-  A({n:'SK-900 초대형',s:2.4,l:1.15,e:1.05,t:150000,em:150000,w:340,vr:72,fb:7.5,f:72000,px:[420,520],al:[3,0],crz:140},sp,
+  A({n:'SK-900 초대형',s:2.4,l:1.15,e:1.05,t:150000,em:92500,w:262,vr:72,fb:7.5,f:72000,px:[420,520],al:[3,0],crz:140},sp,
    [].concat(_both(3.5,sp,1.05),_both(7.3,sp,1.05)))}
  // 비즈니스 제트: 후방 동체 엔진, T형 꼬리
  {const sp={ws:.8,wc:.68,wtp:.55,wsw:.28,wlh:.7,hs:.9,hc:.8,vs:.95,vc:.85,tt:1,fd:.82};
-  A({n:'BJ-50 비즈니스',s:1.15,l:.78,e:.55,t:23000,em:9500,w:34,vr:52,fb:1.8,f:4800,px:[6,14],al:[0,2],crz:150},sp,
-   [-1,1].map(sd=>({x:sd*2.05,y:.55,z:5.2,sc:.55,kind:'fan',mount:'fuse',pl:.78})))}
+  A({n:'BJ-50 비즈니스',s:1.15,l:.78,e:.55,t:23000,em:14000,w:76,vr:52,fb:1.8,f:4800,px:[6,14],al:[0,2],crz:150},sp,
+   [-1,1].map(sd=>({x:sd*2.05,y:.55,z:5.2,sc:.55,kind:'fan',mount:'fuse',pl:1.13})))}
  // 3발 중장거리기: 날개 2발 + 꼬리 중앙 1발
  {const sp={ws:1.12,wc:1.05,wlh:1.1,hs:1.1,vs:1.1};
-  A({n:'TJ-400 3발',s:2.2,l:1.12,e:1,t:135000,em:80000,w:210,vr:66,fb:7.3,f:34000,px:[220,300],al:[2,1],crz:132},sp,
+  A({n:'TJ-400 3발',s:2.2,l:1.12,e:1,t:135000,em:65700,w:178,vr:66,fb:7.3,f:34000,px:[220,300],al:[2,1],crz:132},sp,
    [].concat(_both(4.7,sp,1),[{x:0,y:2.75,z:4.8,sc:1.05,kind:'fan',mount:'tail',pl:.9}]))}
 }
 let ACI=0;try{ACI=Math.max(0,Math.min(ACT.length*2-1,+localStorage.getItem('sim_ac')||0))|0}catch(e){}
@@ -43,7 +43,7 @@ const SPD={ws:1,wc:1,wtp:1,wth:1,wsw:0,wd:0,wy:0,wz:0,wl:1,wlh:1,hs:1,hc:1,hd:0,
 const FMAT=[{},{metalness:0,roughness:.5,clearcoat:.25,clearcoatRoughness:.4},{color:0xdfe3e8,metalness:.95,roughness:.14,clearcoat:0},{metalness:.1,roughness:.12,clearcoat:1,clearcoatRoughness:.02},{color:0xb9b2a6,metalness:.85,roughness:.3,clearcoat:0}];
 const specOf=TY=>Object.assign({},SPD,TY.spec||{});
 let CD0=.025,CDI=.045,TMK=.45;
-let ENGS=[],EW=[1,1],EA=[1,1],EHW=[1,1];
+let ENGS=[],EW=[1,1],EA=[1,1],EHW=[1,1],ENBK=[1,1];
 const ew=i=>EW[i]>0&&(!EHW[i]||st.wing[i])?1:0; // 뱅크 i 의 엔진이 (날개 포함) 살아 있는가
 function engLayout(TY){let a=TY.eng;const sc=TY.e,sc0=TY.e,y0=-1.12+1.215*(1-sc);
  if(!a)a=[-1,1].map(sd=>({x:sd*4.35,y:y0,z:-.7,sc}));
@@ -51,18 +51,39 @@ function engLayout(TY){let a=TY.eng;const sc=TY.e,sc0=TY.e,y0=-1.12+1.215*(1-sc)
 function engRecalc(){EW=[0,0];EA=[0,0];EHW=[0,0];const n=ENGS.length,ar=[0,0];
  for(const e of ENGS){if(e.dead)continue;const w=e.bw;for(let b=0;b<2;b++)if(w[b]>0){EW[b]+=2*e.k*w[b];ar[b]+=2*e.k*w[b]*Math.abs(e.x)/4.35;if(e.mount==='wing')EHW[b]=1}}
  EA=[0,1].map(b=>EW[b]>0?ar[b]/EW[b]:0)}
-function engBanks(){engRecalc()}
-// 형상(스펙)에서 면적·항력·질량·추력을 계산한다. 기본 스펙이면 TY 값 그대로.
-function deriveAero(TY,SP){
+function engBanks(){engRecalc();ENBK=[0,1].map(b=>ENGS.some(e=>e.bw[b]>0)?1:0)}
+function aeroOf(TY,SP,engs){
  const wa=(ws,wc,tp)=>{let a=0;const N=44;for(let i=0;i<N;i++){const x=(i+.5)/N*8.8,c=x<2.4?3.95+(3.22-3.95)*x/2.4:3.22+(1.03-3.22)*(x-2.4)/6.4;a+=c*(1+(tp-1)*x/8.8)}return a*8.8/N*ws*wc};
- const r=wa(SP.ws,SP.wc,SP.wtp)/wa(1,1,1);WA=TY.w*r;
- const b=17.6*TY.s*SP.ws,b0=17.6*TY.s,AR=b*b/WA,AR0=b0*b0/TY.w,wf=1-.07*(SP.wl?Math.min(SP.wlh,1.6):0),wf0=1-.07;
- CDI=.045*(AR0/AR)*(wf/wf0)*(1+.15*Math.abs(SP.wsw));
- const sc0=TY.e,esum=ENGS.reduce((t,e)=>t+(e.sc/sc0)**2,0),tail=(SP.hs*SP.hc+SP.vs*SP.vc)/2;
- CD0=.025*(.4*SP.fd*SP.fl+.3*r+.12*tail+.18*esum/2)/r*(1+.05*Math.abs(SP.hd))*(1+.1*Math.abs(SP.wsw));
- const th=ENGS.reduce((t,e)=>t+TY.t*(e.thr!=null?e.thr:(e.sc/sc0)**2),0);
- TT=th/2;FB=TY.fb*esum/2;
- EM=TY.em*(.38*SP.fd*SP.fd*SP.fl+.3*r*Math.sqrt(SP.ws)+.07*tail+.25*esum/2)}
+ const r=wa(SP.ws,SP.wc,SP.wtp)/wa(1,1,1),W=TY.w*r;
+ const b=17.6*TY.s*SP.ws,b0=17.6*TY.s,AR=b*b/W,AR0=b0*b0/TY.w,wf=1-.07*(SP.wl?Math.min(SP.wlh,1.6):0),wf0=1-.07;
+ const sc0=TY.e,esz=TY.er||TY.e,esum=engs.reduce((t,e)=>t+(e.sc/esz)**2,0),tail=(SP.hs*SP.hc+SP.vs*SP.vc)/2;
+ const th=engs.reduce((t,e)=>t+TY.t*(e.thr!=null?e.thr:(e.sc/sc0)**2),0);
+ return{WA:W,AR,span:b,CDI:.045*(AR0/AR)*(wf/wf0)*(1+.15*Math.abs(SP.wsw)),
+  CD0:.025*(.4*SP.fd*SP.fl+.3*r+.12*tail+.18*esum/2)/Math.sqrt(r)*(1+.05*Math.abs(SP.hd))*(1+.1*Math.abs(SP.wsw)),
+  TT:th/2,thrust:th,FB:TY.fb*esum/2,EM:TY.em*(.38*SP.fd*SP.fd*SP.fl+.3*r*Math.sqrt(SP.ws)+.07*tail+.25*esum/2)}}
+// 형상(스펙)에서 면적·항력·질량·추력을 계산한다. 기본 스펙이면 TY 값 그대로.
+function deriveAero(TY,SP){const a=aeroOf(TY,SP,ENGS);WA=a.WA;CDI=a.CDI;CD0=a.CD0;TT=a.TT;FB=a.FB;EM=a.EM}
+// 에디터/목록용: 빌드 없이 기종 통계를 계산
+function acStats(TY){const SP=specOf(TY),a=aeroOf(TY,SP,engLayout(TY));a.mtow=a.EM+TY.f;a.n=(TY.eng?TY.eng.length:2);a.LD=Math.sqrt(Math.PI*.8*a.AR/(4*a.CD0));return a}
+// ---- 커스텀 기체: 편집기 설정(c)에서 엔진 배치와 기종(ACT 항목)을 만든다 ----
+// c = {name, base, livery, spec:{...SPD 일부}, eng:{n:1..4, kind:'fan'|'prop', mount:'wing'|'fuse', sc, tm}}
+function makeEng(c,SP){
+ const n=Math.max(1,Math.min(4,c.n|0||2)),kind=c.kind||'fan',sc=c.sc||1,R=kind==='prop'?2*sc:1.1*sc,minX=1.5*SP.fd+R+.35;
+ if(c.mount==='fuse'&&n===2&&kind==='fan'){const x=1.44*SP.fd+.45+.8*sc,gap=x-1.44*SP.fd;return[-1,1].map(sd=>({x:sd*x,y:.55,z:5.2,sc,kind,mount:'fuse',pl:Math.max(.3,gap/sc-.45)}))}
+ const wing=X=>kind==='prop'?{x:X,y:_wY(Math.abs(X),SP)-.38,z:_wLE(X,SP)+.4,sc,kind,mount:'wing',blades:4}:_eW(X,SP,sc),out=[];
+ let xs=n>=4?[Math.max(minX,.36*8.8*SP.ws)]:n>=2?[Math.max(minX,.5*8.8*SP.ws)]:[];
+ if(n>=4)xs.push(Math.max(.78*8.8*SP.ws,xs[0]+2*R+.3));
+ xs.forEach(x=>[-1,1].forEach(sd=>out.push(wing(sd*x))));
+ if(n%2)out.push(kind==='prop'?{x:0,y:0,z:-10.9+2.05*sc,sc,kind,mount:'nose',blades:4}:{x:0,y:1.46*SP.fd-.1+1.4*sc,z:4.8,sc,kind,mount:'tail',pl:.9});
+ return out}
+const CUSMAX=6;let CUS=[];try{CUS=JSON.parse(localStorage.getItem('sim_custom')||'[]').filter(c=>c&&c.eng&&c.spec)}catch(e){}
+function customType(c){
+ const B=ACT[c.base]||ACT[0],SP=specOf({spec:c.spec}),eng=makeEng(c.eng,SP),n=eng.length,nb=B.eng?B.eng.length:2,tm=c.eng.tm||1;
+ return Object.assign({},B,{n:c.name||'커스텀',e:c.eng.sc||1,er:B.e,t:B.t*nb*tm/n,fb:B.fb*nb*tm/n,spec:SP,eng,al:[B.al[0],B.al[1]],cus:1,base:c.base,cfg:c,tmk:c.eng.kind==='prop'?.9:.45,crz:c.eng.kind==='prop'?96:(B.crz!=null?B.crz:[125,116,136][c.base]||125)})}
+function cusRebuild(){// ACT 의 커스텀 구간(기본 기종 뒤)을 저장 목록에 맞게 다시 채운다
+ const nb=ACT.findIndex(t=>t.cus);if(nb>=0)ACT.length=nb;CUS.forEach(c=>ACT.push(customType(c)))}
+function cusSave(){try{localStorage.setItem('sim_custom',JSON.stringify(CUS))}catch(e){}}
+cusRebuild();try{ACI=Math.max(0,Math.min(ACT.length*2-1,+localStorage.getItem('sim_ac')||0))|0}catch(e){}
 let LTS=null,LS={auto:1,nav:0,bcn:0,stb:0,lnd:0,txi:0,tof:0,logo:0};let FMAX=19000,FB=6,TT=120000,EM=48000,PXL=110,PXH=176;const APD=RW.map((r,i)=>{const big=CITY.some(c=>Math.hypot(c[0]-r.x,c[1]-r.z)<3500)?1:0;return big?{big,fuel:[.74,.7,.72,.71,.73][i],fee:[1200,1100,1150,1150,1180][i],fm:[1.4,1.3,1.35,1.35,1.38][i]}:{big,fuel:[.6,.58,.6,.56,.64][i],fee:[400,380,400,350,450][i],fm:[.8,.78,.8,.75,.85][i]}}),apD=i=>APD[i]||APD[2],FMK=[1,1,1,1,1],fuelP=i=>apD(i).fuel*(FMK[i]||1),apIx=(x,z)=>{let b=0,m=1e12;RW.forEach((r,i)=>{const d=Math.hypot(r.x-x,r.z-z);if(d<m){m=d;b=i}});return b},CFG={dep:0,dst:1,free:0,ring:2,st:'gate',gate:0,dgate:0};let FS=1,TOT=[0,0],MONEY=0,LED={fuel:0,fee:0,gate:0,svc:0},NEG=0;
 
 /* ===== 항공기 조명 시스템 ===== */

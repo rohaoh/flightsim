@@ -17,7 +17,7 @@ const TYPE=[ /* 기종 인덱스 순: SK-200, RJ-100, SK-300 */
  {crew:14,mtm:8,cyc:90,land:.6,mtow:23},{crew:60,mtm:38,cyc:420,land:2.4,mtow:370},{crew:6,mtm:5,cyc:60,land:.4,mtow:18},{crew:42,mtm:26,cyc:320,land:1.7,mtow:190}];
 const CLASS={econ:{n:'할인',fare:.85,lf:1.15},std:{n:'일반',fare:1,lf:1},prem:{n:'프리미엄',fare:1.3,lf:.8}};
 const ECO=window.ECO={fc:CLASS[LS('eco_fc')]?LS('eco_fc'):'std',rep:+(LS('eco_rep')??.5),cur:null,air:0,CLASS,
- tIdx(){return typeof ACI!=='undefined'?(ACI>>1):0},type(){return TYPE[this.tIdx()]||TYPE[0]},
+ tIdx(){return typeof ACI!=='undefined'?(ACI>>1):0},type(){const i=this.tIdx(),t=typeof ACT!=='undefined'?ACT[i]:null;return TYPE[i]||(t&&TYPE[t.base])||TYPE[0]},
  setFc(k){if(!CLASS[k])return;this.fc=k;LS('eco_fc',k)},
  setRep(v){this.rep=cl(v,0,1);LS('eco_rep',this.rep.toFixed(3))},
  km(a,b){return Math.hypot(RW[a].x-RW[b].x,RW[a].z-RW[b].z)/1000},
