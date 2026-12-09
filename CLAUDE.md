@@ -61,6 +61,7 @@
 - 컨텍스트 손실(WEBGL_lose_context)은 소프트웨어 환경에서 손실->복구->렌더 정상 확인.
 
 - 기체 시스템(05-aircraft.js): 기종은 `ACT` 항목, 형상은 `TY.spec`(기본값 `SPD`, 날개·윙렛·꼬리·동체·재질), 엔진은 `TY.eng`(위치·종류 fan/prop·장착 wing/fuse/tail/nose). 전부 기본이면 예전 모델과 같은 구조(래퍼 그룹을 만들지 않음). 면적·항력(CD0/CDI)·질량·추력·연료는 `aeroOf` 가 형상에서 계산(`acStats` 는 빌드 없이). 엔진은 좌/우 2개 뱅크로 묶어 물리·계기를 유지(`EW`/`EA`/`ew(i)`/`ENBK`), 엔진별 파손은 `engPick`/`engDrop`. 기본 7종(SK-200/RJ-100/SK-300/TP-70/SK-900/BJ-50/TJ-400) 뒤에 사용자 커스텀 기체(`sim_custom`, 최대 `CUSMAX`)가 붙는다. 편집기는 `js/ext/88-acedit.js`(선택 화면의 '기체 편집'). 컨테이너에는 GPU가 없어 외형은 사용자가 직접 확인(논리 검증은 aeroOf/makeEng 를 노드에서 돌려 확인).
+- 동체 형상: `fn`(기수 부피)·`tf`(꼬리 부피)가 `fusPR(SP)` 로 단면 표를 바꾼다. `perfOf` 는 게임 비행 모델 식으로 최고속도·실속·L/D 를 계산(편집기 팝업). 풍동(`js/ext/88-windtunnel.js`, `window.WT`): D2Q9 격자 볼츠만 2D, Web Worker(실패 시 메인 스레드), 측면/평면은 `acHook.sil` 실루엣, 날개 단면은 NACA 형. 동체 단면 Cd 비(현재/기준)를 `spec.fk` 로 저장해 CD0 동체항에 곱함. 2D 저레이놀즈수라 절대값이 아니라 형상 비교용.
 
 ---
 
