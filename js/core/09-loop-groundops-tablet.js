@@ -520,9 +520,7 @@ function menuStart(free){CFG.dep=+$(free?'mFree':'mDep').value;CFG.st=$(free?'mS
 ['mFree','mDep','mDst'].forEach(id=>RW.forEach((r,i)=>$(id).add(new Option(r.name,i))));$('mDst').value=1;
 $('mDep').onchange=()=>{if($('mDep').value==$('mDst').value)$('mDst').value=(+$('mDep').value+1)%RW.length};
 $('mDst').onchange=()=>{if($('mDep').value==$('mDst').value)$('mDep').value=(+$('mDst').value+1)%RW.length};
-document.querySelectorAll('#menu [data-go]').forEach(b=>b.onclick=()=>{const go=()=>menuPage(b.dataset.go,1);if(b.closest('[data-pg]').dataset.pg!='home'||!b.animate)return go();if(mBusy)return;mBusy=1;
- setTimeout(()=>{const f=document.createElement('span');f.className='fly';f.innerHTML='<i><svg viewBox="0 0 24 24" width="1em" height="1em" fill="currentColor" style="transform:rotate(90deg);vertical-align:-.12em"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 00-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"/></svg></i>';b.appendChild(f);
- f.animate([{transform:'translateX(-100%)'},{transform:'translateX(110%)'}],{duration:480,easing:'cubic-bezier(.5,0,.8,.6)',fill:'forwards'}).onfinish=()=>{f.remove();mBusy=0;go()}},500)});
+document.querySelectorAll('#menu [data-go]').forEach(b=>b.onclick=()=>menuPage(b.dataset.go,1));
 const TIPS=['B로 브레이크를 풀고 R로 스로틀을 올리면 출발해요','약 145kt에서 S(↓)로 기수를 들면 이륙해요','이륙한 뒤에는 G로 기어를 올려요','착륙 전에는 G로 기어, V로 플랩을 내려요','P를 누르면 오토파일럿이 고도·방향·속도를 유지해요','C로 시점을 바꿀 수 있어요','자이로 버튼을 탭하면 켜고 끌 수 있고, 길게 누르면 중립 자세를 다시 잡아요','H를 누르면 조작 안내가 열려요'];
 // ===== 가상 태블릿 (비행 예약 / 탑승권) =====
 let BK=null;const TAB={pg:'home',open:0,sel:null};
