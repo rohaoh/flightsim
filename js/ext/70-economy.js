@@ -13,7 +13,8 @@ if(typeof settle!=='function'||typeof RW==='undefined')return;
 const $=id=>document.getElementById(id),LS=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}};
 const f0=n=>Math.round(n).toLocaleString(),cl=(v,a,b)=>Math.max(a,Math.min(b,v));
 const TYPE=[ /* 기종 인덱스 순: SK-200, RJ-100, SK-300 */
- {crew:26,mtm:14,cyc:180,land:1.0,mtow:78},{crew:18,mtm:10,cyc:120,land:.7,mtow:45},{crew:38,mtm:22,cyc:280,land:1.5,mtow:150}];
+ {crew:26,mtm:14,cyc:180,land:1.0,mtow:78},{crew:18,mtm:10,cyc:120,land:.7,mtow:45},{crew:38,mtm:22,cyc:280,land:1.5,mtow:150},
+ {crew:14,mtm:8,cyc:90,land:.6,mtow:23},{crew:60,mtm:38,cyc:420,land:2.4,mtow:370},{crew:6,mtm:5,cyc:60,land:.4,mtow:18},{crew:42,mtm:26,cyc:320,land:1.7,mtow:190}];
 const CLASS={econ:{n:'할인',fare:.85,lf:1.15},std:{n:'일반',fare:1,lf:1},prem:{n:'프리미엄',fare:1.3,lf:.8}};
 const ECO=window.ECO={fc:CLASS[LS('eco_fc')]?LS('eco_fc'):'std',rep:+(LS('eco_rep')??.5),cur:null,air:0,CLASS,
  tIdx(){return typeof ACI!=='undefined'?(ACI>>1):0},type(){return TYPE[this.tIdx()]||TYPE[0]},

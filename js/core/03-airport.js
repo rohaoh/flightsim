@@ -454,7 +454,7 @@ const wrapA=a=>Math.atan2(Math.sin(a),Math.cos(a));
 function tugSteer(tx,tz,dt,rate){const want=Math.atan2(-tx,-tz),cur=TUGO.rotation.y;TUGO.rotation.y=cur+Math.max(-rate*dt,Math.min(rate*dt,wrapA(want-cur)))}
 // 기종 프로필: 모델 z는 s*l, x/y는 s 배. 앞바퀴(모델 z=-7.2)가 항상 정지선에 서고, 도어는 앞바퀴 바로 뒤
 var _gp=null,_gk='';const _ngw=new V3();
-function gpf(){let T=null;try{T=ACT[ACI>>1]}catch(e){}T=T||{s:1.8,l:1};const key=T.s+'/'+T.l;if(_gk===key)return _gp;_gk=key;const k=T.s*T.l,ng=7.2*k;
+function gpf(){let T=null;try{T=ACT[ACI>>1]}catch(e){}T=T||{s:1.8,l:1};const fl=(T.spec&&T.spec.fl)||1,key=T.s+'/'+T.l+'/'+fl;if(_gk===key)return _gp;_gk=key;const k=T.s*T.l*fl,ng=7.2*k;
  return _gp={pk:key,sc:T.s,k,ng,dl:NG-ng,yd:3.35*T.s/1.8,cx:-(3.35+1.25*T.s),cz:-(NG-.26*k),tc:Math.max(.85,Math.min(1.2,T.s/1.8)),pf:Math.max(.8,Math.min(1.2,1.8/T.s))}}
 function pxT(n){return Math.max(3.5,7*n/143)}
 function bez(o,A,C,B,t){const a=(1-t)*(1-t),b=2*(1-t)*t,c=t*t;o.set(a*A.x+b*C.x+c*B.x,0,a*A.z+b*C.z+c*B.z)}

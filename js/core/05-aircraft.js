@@ -6,7 +6,30 @@ const ACL=[{n:'SKYLINE AIRLINES',r:'HL-SKY1',a:0x0a2a52,s:'#0a2a52',o:0xf26a1b},
 ACT=[{n:'SK-200 표준형',s:1.8,l:1,e:1,t:120000,em:48000,w:125,vr:60,fb:6,f:19000,px:[110,176],al:[0,1]},
 {n:'RJ-100 소형',s:1.45,l:.92,e:.9,t:70000,em:30000,w:80,vr:56,fb:4,f:11000,px:[60,100],al:[2,0]},
 {n:'SK-300 대형',s:2.15,l:1.1,e:1.15,t:190000,em:72000,w:195,vr:64,fb:9,f:30000,px:[200,280],al:[3,2]}];
-let ACI=0;try{ACI=Math.max(0,Math.min(5,+localStorage.getItem('sim_ac')||0))|0}catch(e){}
+// ---- 추가 기종: 날개 위 엔진 높이/앞뒤를 형상에서 계산하는 보조 함수 ----
+const _wY=(X,s)=>-.33+(s.wy||0)-.33*((s.fd||1)-1)+(.08+(s.wd||0))*X,
+ _wLE=(X,s)=>{const w=s.ws||1,x=Math.abs(X)/w,le=x<2.4?-1.45+.78*x/2.4:-.67+2.09*(x-2.4)/6.4;return .5+(le-.5)*(s.wc||1)+(s.wsw||0)*Math.abs(X)+.1+(s.wz||0)},
+ _eW=(X,s,sc,o)=>Object.assign({x:X,y:_wY(Math.abs(X),s)-1.12*sc,z:_wLE(X,s)-.77*sc,sc,kind:'fan',mount:'wing'},o||{}),
+ _both=(X,s,sc,o)=>[-1,1].map(sd=>_eW(sd*X,s,sc,o));
+{const A=(t,spec,eng)=>{t.spec=spec;t.eng=eng;ACT.push(t)};
+ // 터보프롭 지역기: 고익, T형 꼬리, 가는 날개, 프롭 2발
+ {const sp={ws:1.1,wc:.72,wtp:.8,wd:-.05,wy:1.45,fd:.88,wl:0,hs:.85,vs:1.1,tt:1,gx:1.2};
+  A({n:'TP-70 터보프롭',s:1.35,l:.9,e:.85,t:36000,em:13500,w:62,vr:48,fb:2.2,f:5200,px:[48,72],al:[1,3],tmk:.9,crz:96},sp,
+   [-1,1].map(sd=>({x:sd*3.9,y:_wY(3.9,sp)-.38,z:_wLE(3.9,sp)+.4,sc:.85,kind:'prop',mount:'wing',blades:4})))}
+ // 4발 초대형기
+ {const sp={ws:1.2,wc:1.08,wsw:.08,wlh:1.2,hs:1.2,vs:1.25,vc:1.1,fd:1.18,fl:1.15};
+  A({n:'SK-900 초대형',s:2.4,l:1.15,e:1.05,t:150000,em:150000,w:340,vr:72,fb:7.5,f:72000,px:[420,520],al:[3,0],crz:140},sp,
+   [].concat(_both(3.5,sp,1.05),_both(7.3,sp,1.05)))}
+ // 비즈니스 제트: 후방 동체 엔진, T형 꼬리
+ {const sp={ws:.8,wc:.68,wtp:.55,wsw:.28,wlh:.7,hs:.9,hc:.8,vs:.95,vc:.85,tt:1,fd:.82};
+  A({n:'BJ-50 비즈니스',s:1.15,l:.78,e:.55,t:23000,em:9500,w:34,vr:52,fb:1.8,f:4800,px:[6,14],al:[0,2],crz:150},sp,
+   [-1,1].map(sd=>({x:sd*2.05,y:.55,z:5.2,sc:.55,kind:'fan',mount:'fuse',pl:.78})))}
+ // 3발 중장거리기: 날개 2발 + 꼬리 중앙 1발
+ {const sp={ws:1.12,wc:1.05,wlh:1.1,hs:1.1,vs:1.1};
+  A({n:'TJ-400 3발',s:2.2,l:1.12,e:1,t:135000,em:80000,w:210,vr:66,fb:7.3,f:34000,px:[220,300],al:[2,1],crz:132},sp,
+   [].concat(_both(4.7,sp,1),[{x:0,y:2.75,z:4.8,sc:1.05,kind:'fan',mount:'tail',pl:.9}]))}
+}
+let ACI=0;try{ACI=Math.max(0,Math.min(ACT.length*2-1,+localStorage.getItem('sim_ac')||0))|0}catch(e){}
 /* ===== 엔진 배치 · 뱅크 =====
  엔진은 ENGS 목록(위치·크기·종류·장착 위치)으로 만든다. 조종석·계기는 엔진 1/2 두 채널(뱅크)로 동작한다:
  뱅크 0 = 왼쪽, 뱅크 1 = 오른쪽, 가운데(|x|<.6) 엔진은 양쪽에 절반씩, 엔진이 1개면 뱅크 0 전부.
@@ -15,11 +38,11 @@ let ACI=0;try{ACI=Math.max(0,Math.min(5,+localStorage.getItem('sim_ac')||0))|0}c
 // ws 날개 길이배율, wc 코드 배율, wtp 날개끝 코드 배율, wth 두께 배율, wsw 후퇴(좌표/좌표), wd 상반각 추가(좌표/좌표), wy 날개 상하, wz 날개 앞뒤,
 // wl 윙렛(0 없음/1 있음), wlh 윙렛 높이 배율, hs 수평꼬리 길이, hc 수평꼬리 코드, hd 수평꼬리 상반각, vs 수직꼬리 높이, vc 수직꼬리 코드, tt T형 꼬리(0..1),
 // fd 동체 지름 배율, fl 동체 길이 배율(추가)
-const SPD={ws:1,wc:1,wtp:1,wth:1,wsw:0,wd:0,wy:0,wz:0,wl:1,wlh:1,hs:1,hc:1,hd:0,fm:0,fc:null,vs:1,vc:1,tt:0,fd:1,fl:1};
+const SPD={ws:1,wc:1,wtp:1,wth:1,wsw:0,wd:0,wy:0,wz:0,wl:1,wlh:1,hs:1,hc:1,hd:0,fm:0,fc:null,vs:1,vc:1,tt:0,fd:1,fl:1,gx:2.45};
 // 동체 재질 프리셋: 0 도장(기본), 1 복합재(무광), 2 연마 알루미늄, 3 광택 도장, 4 티타늄
 const FMAT=[{},{metalness:0,roughness:.5,clearcoat:.25,clearcoatRoughness:.4},{color:0xdfe3e8,metalness:.95,roughness:.14,clearcoat:0},{metalness:.1,roughness:.12,clearcoat:1,clearcoatRoughness:.02},{color:0xb9b2a6,metalness:.85,roughness:.3,clearcoat:0}];
 const specOf=TY=>Object.assign({},SPD,TY.spec||{});
-let CD0=.025,CDI=.045;
+let CD0=.025,CDI=.045,TMK=.45;
 let ENGS=[],EW=[1,1],EA=[1,1],EHW=[1,1];
 const ew=i=>EW[i]>0&&(!EHW[i]||st.wing[i])?1:0; // 뱅크 i 의 엔진이 (날개 포함) 살아 있는가
 function engLayout(TY){let a=TY.eng;const sc=TY.e,sc0=TY.e,y0=-1.12+1.215*(1-sc);
@@ -86,7 +109,7 @@ function winPow(){if(!P)return;if(winPow.p!==P){winPow.p=P;WINM=[];P.traverse(o=
 function ltUpd(t){try{winPow()}catch(e){}ltApply(LTS,ltEff(),t,NI||0);if(!LTS||!P)return;P.getWorldQuaternion(QD);LGf.set(0,-.12,-1).applyQuaternion(QD);
  for(const k of['lnd','txi','tof'])for(const o of LTS[k]){if(!o.userData.gl||!o.visible)continue;o.getWorldPosition(LGp);LGv.copy(C.position).sub(LGp).normalize();const f=Math.max(0,LGv.dot(LGf));const dd=LGp.distanceTo(C.position);o.material.opacity=(.06+.94*Math.pow(f,4))*Math.min(1,Math.max(0,(dd-6)/20))}}
 function build(){
- const TY=ACT[ACI>>1]||ACT[0],LV=ACL[TY.al[ACI&1]];LTS={nav:[],bcn:[],stb:[],lnd:[],txi:[],tof:[],logoM:[],spot:null,pl:[],sp2:[],lm:{lnd:[],txi:[],tof:[]}};const SP=specOf(TY);HG=4.4*TY.s/1.8;HB=2.7*TY.s/1.8;FMAX=TY.f;FB=TY.fb;TT=TY.t;EM=TY.em;WA=TY.w;VR=TY.vr;PXL=TY.px[0];PXH=TY.px[1];
+ const TY=ACT[ACI>>1]||ACT[0],LV=ACL[TY.al[ACI&1]];LTS={nav:[],bcn:[],stb:[],lnd:[],txi:[],tof:[],logoM:[],spot:null,pl:[],sp2:[],lm:{lnd:[],txi:[],tof:[]}};const SP=specOf(TY);HG=4.4*TY.s/1.8;HB=2.7*TY.s/1.8;FMAX=TY.f;FB=TY.fb;TT=TY.t;TMK=TY.tmk||.45;EM=TY.em;WA=TY.w;VR=TY.vr;PXL=TY.px[0];PXH=TY.px[1];
  P=new THREE.Group();mdl=new THREE.Group();mdl.scale.set(TY.s,TY.s,TY.s*TY.l*SP.fl);P.add(mdl);
  // 두랄루민: 은회색, 반광, 패널 얼룩·이음선·리벳
  const sk=document.createElement('canvas');sk.width=sk.height=256;const k=sk.getContext('2d');
@@ -407,6 +430,7 @@ function build(){
  mdl.add(tailG);
  // 접이식 메인 랜딩기어와 노즈기어
  gearG=new THREE.Group();gearG.userData={rg:[],wh:[],rate:0,spin:0};
+ if(SP.gx!==2.45){const bm=new THREE.MeshStandardMaterial({color:0xf0f2f4,roughness:.35,metalness:.2});for(const sd of[-1,1]){const b=new THREE.Mesh(new THREE.SphereGeometry(1,24,14),bm);b.position.set(sd*SP.gx*.82,-.72*SP.fd,1.55);b.scale.set(.52,.52,1.9);mdl.add(b)}}
  {const mk=(c,m,r)=>new THREE.MeshStandardMaterial({color:c,metalness:m,roughness:r}),strutM=mk(0xd5d9dd,.55,.35),steel=mk(0x3a4046,.8,.4),hoseM=mk(0x0c0d0e,0,.6),rimM=mk(0xaab0b6,.9,.28),swM=mk(0x101010,0,.98),
   tyM=(()=>{const c=document.createElement('canvas');c.width=16;c.height=64;const g=c.getContext('2d');g.fillStyle='#c8c8c8';g.fillRect(0,0,16,64);g.fillStyle='#303030';for(const y of[10,22,34,46])g.fillRect(0,y,16,4);g.fillStyle='#eee';g.fillRect(0,0,16,3);g.fillRect(0,61,16,3);const t=new THREE.CanvasTexture(c);t.anisotropy=MAXA;return new THREE.MeshStandardMaterial({color:0x161616,roughness:.96,bumpMap:t,bumpScale:2.5})})(),
   rod=(a,b,r,m)=>{const A=new V3(a[0],a[1],a[2]),B=new V3(b[0],b[1],b[2]),d=B.clone().sub(A),l=d.length(),o=mesh(new THREE.CylinderGeometry(r,r,l,10),m);o.position.copy(A).addScaledVector(d,.5);o.quaternion.setFromUnitVectors(new V3(0,1,0),d.normalize());return o},
@@ -418,7 +442,7 @@ function build(){
    for(let k=0;k<4;k++)w.add(mesh(new THREE.CylinderGeometry(.19,.19,.012,28).rotateZ(Math.PI/2),rotM,(k-1.5)*.024,0,0));w.add(mesh(new THREE.CylinderGeometry(.12,.12,.2,20).rotateZ(Math.PI/2),steel,0,0,0));
    w.add(mesh(new THREE.CylinderGeometry(.26,.26,.23,28,1,true).rotateZ(Math.PI/2),rimM));return w};
   const rotM=new THREE.MeshStandardMaterial({color:0x2a2c2f,metalness:.8,roughness:.5,emissive:0xff5a14,emissiveIntensity:0}),calM=new THREE.MeshStandardMaterial({color:0xc0392b,metalness:.4,roughness:.45});gearG.userData.rot=rotM;
-  for(const[x,z]of[[0,-7.2],[-2.45,1.55],[2.45,1.55]]){const main=z>0,sx=Math.sign(x),lg=new THREE.Group();lg.position.set(x,-.95,z);const rg=new THREE.Group();lg.add(rg);gearG.userData.rg.push({g:rg,main,sx,lg,x0:x});
+  for(const[x,z]of[[0,-7.2],[-SP.gx,1.55],[SP.gx,1.55]]){const main=z>0,sx=Math.sign(x),lg=new THREE.Group();lg.position.set(x,-.95,z);const rg=new THREE.Group();lg.add(rg);gearG.userData.rg.push({g:rg,main,sx,lg,x0:x});
    rg.add(mesh(new THREE.SphereGeometry(.14,14,10),steel,0,-.02,0),mesh(new THREE.CylinderGeometry(.1,.115,.58,16),strutM,0,-.29,0),mesh(new THREE.CylinderGeometry(.128,.128,.07,16),steel,0,-.58,0),mesh(new THREE.CylinderGeometry(.055,.055,.74,12),Mt,0,-.93,0),mesh(new THREE.BoxGeometry(.18,.14,.2),steel,0,-1.22,0));
    rg.add(rod([0,-.6,.1],[0,-.78,.24],.02,steel),rod([0,-.78,.24],[0,-.96,.1],.02,steel),mesh(new THREE.SphereGeometry(.035,8,6),Mt,0,-.78,.24));
    rg.add(main?rod([0,-.45,.08],[-sx*.55,-.02,.36],.036,strutM):rod([0,-.42,.08],[0,-.04,.62],.036,strutM));
