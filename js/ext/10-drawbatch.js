@@ -26,7 +26,7 @@ function trap(o,b){for(const k of TRAP){let v=o[k];Object.defineProperty(o,k,{co
 function untrap(o){for(const k of TRAP){const v=o[k];delete o[k];o[k]=v}}
 /* --- 병합 --- */
 const M4=new THREE.Matrix4(),N3=new THREE.Matrix3(),VV=new THREE.Vector3();
-function merge(list){let nv=0,ni=0;for(const o of list){const g=o.geometry;nv+=g.attributes.position.count;ni+=g.index?g.index.count:g.attributes.position.count}
+function merge(list,vc){let nv=0,ni=0;for(const o of list){const g=o.geometry;nv+=g.attributes.position.count;ni+=g.index?g.index.count:g.attributes.position.count}
  const g0=list[0].geometry,out=new THREE.BufferGeometry(),A={};
  for(const k in g0.attributes){const a=g0.attributes[k];A[k]=new a.array.constructor(nv*a.itemSize)}
  const idx=nv>65535?new Uint32Array(ni):new Uint16Array(ni);let vo=0,io=0;
@@ -38,11 +38,18 @@ function merge(list){let nv=0,ni=0;for(const o of list){const g=o.geometry;nv+=g
   if(g.index){const s=g.index.array;for(let i=0;i<s.length;i++)idx[io+i]=s[i]+vo;io+=s.length}else{for(let i=0;i<n;i++)idx[io+i]=vo+i;io+=n}
   vo+=n}
  for(const k in A){const a=g0.attributes[k];out.setAttribute(k,new THREE.BufferAttribute(A[k],a.itemSize,a.normalized))}
+ if(vc){const ca=new Float32Array(nv*3);let o2=0;for(const o of list){const n=o.geometry.attributes.position.count,c=o.material.color;for(let i=0;i<n;i++){ca[(o2+i)*3]=c.r;ca[(o2+i)*3+1]=c.g;ca[(o2+i)*3+2]=c.b}o2+=n}out.setAttribute('color',new THREE.BufferAttribute(ca,3))}
  out.setIndex(new THREE.BufferAttribute(idx,1));out.computeBoundingSphere();out.computeBoundingBox();return out}
 const rmS=o=>pRm.call(S,o);
-function makeBatch(list){const o0=list[0],geo=merge(list),m=new THREE.Mesh(geo,o0.material);
+/* 색만 다른 재질(건물마다 색이 달라 같은 재질이 거의 없음) → 색을 정점 색으로 구워 한 재질로 합침. 정점 색은 재질 색과 같은 식으로 곱해져 화면 동일.
+ 재질 값(색·발광·거칠기 등)이 나중에 바뀌면 watch() 가 배치를 해제한다. ?novcbatch 로 끔. */
+const VCM=new Map(),VCOFF=/[?&]novcbatch/.test(location.search);
+const msnap=m=>[m.color.r,m.color.g,m.color.b,m.emissive?m.emissive.getHex():0,m.emissiveIntensity,m.roughness,m.metalness,m.opacity,m.envMapIntensity];
+function vcMat(m){const k=mkey(m);let c=VCM.get(k);if(!c){c=m.clone();c.color.setRGB(1,1,1);c.vertexColors=true;c.needsUpdate=true;VCM.set(k,c)}return c}
+function vcOk(o){const m=o.material,g=o.geometry;return !VCOFF&&m.color&&!m.vertexColors&&!g.attributes.color&&!m.isMeshBasicMaterial&&!Object.prototype.hasOwnProperty.call(m,'onBeforeCompile')&&!inCity(m)&&!m.userData.noBatch&&!o.userData.noVC}
+function makeBatch(list,vc){const o0=list[0],geo=merge(list,vc),m=new THREE.Mesh(geo,vc?vcMat(o0.material):o0.material);
  m.castShadow=o0.castShadow;m.receiveShadow=o0.receiveShadow;m.matrixAutoUpdate=false;m.updateMatrix();m.userData.pbBatch=1;m.name='PB';
- const b={mesh:m,list,snaps:list.map(snap),dead:0};
+ const b={mesh:m,list,snaps:list.map(snap),dead:0,vc:vc?list.map(o=>msnap(o.material)):null};
  S.add(m);
  for(const o of list){const P0=o.parent,i=P0.children.indexOf(o);if(i>=0)P0.children.splice(i,1); /* parent 는 유지 (참조 코드 호환) */ PB.mem.set(o,b);let st=PB.byParent.get(P0);if(!st)PB.byParent.set(P0,st=new Set());st.add(o);trap(o,b)}
  /* 원본 GPU 버퍼 해제(OOM 완화) — 데이터는 남아 있어 해제 시 자동 재업로드 */const gs=new Set(list.map(o=>o.geometry));gs.forEach(g=>{try{g.dispose()}catch(e){}});
@@ -89,11 +96,14 @@ function scan(){if(PB.off)return;const now=performance.now(),G=new Map(),GI=new 
   for(const A of byC.values())if(A.length>=IMIN){makeInst(A,true);made++;A.forEach(o=>used.add(o))}}
  for(const[k,L]of G){const F=L.filter(o=>!used.has(o));if(F.length!==L.length)G.set(k,F)}
  for(const L of G.values()){if(L.length<3)continue;let cur=[],nv=0;for(const o of L){const n=o.geometry.attributes.position.count;if(nv+n>MAXB&&cur.length){if(cur.length>=3){makeBatch(cur);made++}cur=[];nv=0}cur.push(o);nv+=n}if(cur.length>=3){makeBatch(cur);made++}}
+ // 남은 것(같은 재질이 셀당 3개 미만) → 재질 값이 같고 색만 다른 것끼리 정점 색으로 합침
+ if(!VCOFF){const V=new Map();for(const L of G.values())for(const o of L){if(used.has(o)||PB.mem.has(o)||!vcOk(o))continue;const k=mkey(o.material)+'|'+akey(o.geometry)+'|'+(o.castShadow?1:0)+(o.receiveShadow?1:0)+(o.geometry.index?'i':'n')+'|'+cellOf(o);let A=V.get(k);if(!A)V.set(k,A=[]);A.push(o)}
+  for(const L of V.values()){if(L.length<3)continue;let cur=[],nv=0;for(const o of L){const n=o.geometry.attributes.position.count;if(nv+n>MAXB&&cur.length){if(cur.length>=3){makeBatch(cur,true);made++}cur=[];nv=0}cur.push(o);nv+=n}if(cur.length>=3){makeBatch(cur,true);made++}}}
  if(made&&PB.debug)console.info('[PERF] batches +'+made,PB.stat)}
-function watch(){for(const b of[...PB.batches]){if(b.cm&&!b.dead)syncInst(b);for(let i=0;i<b.list.length;i++)if(!same(b.list[i],b.snaps[i])){unbatch(b,'moved');break}}}
+function watch(){for(const b of[...PB.batches]){if(b.cm&&!b.dead)syncInst(b);if(b.vc&&!b.dead){let ch=false;for(let i=0;i<b.list.length&&!ch;i++){const a=msnap(b.list[i].material),z=b.vc[i];for(let j=0;j<a.length;j++)if(a[j]!==z[j]){ch=true;break}}if(ch){for(const o of b.list)o.userData.noVC=1;unbatch(b,'material');continue}}for(let i=0;i<b.list.length;i++)if(!same(b.list[i],b.snaps[i])){unbatch(b,'moved');break}}}
 setInterval(()=>{try{if(typeof inMenu!=='undefined'&&inMenu&&!PB.menuOk)return;scan()}catch(e){console.warn('[PERF] scan',e)}},3000);
 setInterval(()=>{try{watch()}catch(e){}},1000);
-PB.setOff=v=>{PB.off=!!v;try{localStorage.setItem('sim_nobatch',v?'1':'')}catch(e){}if(v)for(const b of[...PB.batches])unbatch(b,'off')};
+PB.unbatch=unbatch;PB.setOff=v=>{PB.off=!!v;try{localStorage.setItem('sim_nobatch',v?'1':'')}catch(e){}if(v)for(const b of[...PB.batches])unbatch(b,'off')};
 /* --- 메모리: 화면에 다시 안 쓰이는 캔버스 텍스처 해제 보조 (GL 컨텍스트 손실 대비 X, 누수 감시만) --- */
 PB.mem2=()=>({geo:R.info.memory.geometries,tex:R.info.memory.textures,calls:R.info.render.calls,heapMB:performance.memory?Math.round(performance.memory.usedJSHeapSize/1048576):null,...PB.stat});
 console.info('[PERF] static batcher '+(PB.off?'OFF':'ON'));
