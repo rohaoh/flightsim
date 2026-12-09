@@ -71,7 +71,7 @@ function drawPFD(a,kt,alt,vs,agl,spd){
  if(ap.on){const hx=CX+(((ap.hdgT-a.hd+540)%360)-180)*3.4;px.fillStyle=mg;px.fillRect(cl(hx,56,384)-2,160,4,6)}px.restore();
  px.fillStyle='#ffd400';px.beginPath();px.moveTo(CX,181);px.lineTo(CX-4,187);px.lineTo(CX+4,187);px.fill();TX(String(Math.round(a.hd)%360).padStart(3,'0')+'°',CX,200,13,tx,'center');
  // 엔진/상태
- for(let i=0;i<2;i++){const c=st.fire[i]>0?'#ff4538':st.cut[i]||!st.wing[i]?'#667788':'#3ddc84';gaugeArc(20+i*34,190,13,st.n1[i],'N1 '+(i+1),c,lb)}
+ for(let i=0;i<2;i++){const c=st.fire[i]>0?'#ff4538':st.cut[i]||!ew(i)?'#667788':'#3ddc84';gaugeArc(20+i*34,190,13,st.n1[i],'N1 '+(i+1),c,lb)}
  TX(st.fsys?'연료 '+(st.fuel/1000).toFixed(1)+'t':'연료 ∞',398,176,10,lb,'center');
  const L=[['기어 '+(st.gd>.95?'▼':st.gd<.05?'▲':'…'),st.gt?'#3ddc84':tx],['플랩 '+st.flap,tx],['BRK '+(st.brake?'ON':'OFF'),st.brake?'#ffb020':lb]];L.forEach((l,k)=>TX(l[0],414,187+k*10,10,l[1],'center'))}
 const _ckEl=document.getElementById('cockpit');
@@ -82,7 +82,7 @@ if(window.spotUpd)spotUpd();if(window.APLM){const k=.1+.9*Math.max(.5,Math.min(1
  const a=att(),spd=st.v.length(),kt=st.ias*1.944,alt=P.position.y*3.281,vs=st.v.y*196.85,mg='#ff6bd6',tx='#d8ecf7',lb='#7fa8bf',gh=Math.max(0,terrain(P.position.x,P.position.z)),H=st.gd>.8?HG:HB,agl=Math.max(0,P.position.y-gh-H);
  if(pfdNeed())drawPFD(a,kt,alt,vs,agl,spd);
  {const bs=$('bSpd');bs.textContent=Math.round(kt);bs.style.color=st.stall||kt>300?'#ff4538':'#3ddc84';$('bAlt').textContent=Math.round(alt/10)*10;const bv=$('bVs');bv.textContent=(vs>0?'+':'')+Math.round(vs/50)*50;bv.style.color=vs<-1800?'#ff4538':'#3ddc84';$('bHdg').textContent=String(Math.round(a.hd)%360).padStart(3,'0');const bf=$('bFu');bf.textContent=st.fsys?(st.fuel/1000).toFixed(1):'∞';bf.style.color=st.fsys&&st.fuel<1800?'#ffb020':'#3ddc84'}
- const W=[];for(let i=0;i<2;i++){if(st.fire[i]>0)W.push('엔진'+(i+1)+' 화재');else if(st.edead[i]&&st.wing[i])W.push('엔진'+(i+1)+' 파손');else if(st.cut[i]&&st.wing[i]&&st.air)W.push('엔진'+(i+1)+' 정지')}
+ const W=[];for(let i=0;i<2;i++){if(st.fire[i]>0)W.push('엔진'+(i+1)+' 화재');else if(st.edead[i]&&ew(i))W.push('엔진'+(i+1)+' 파손');else if(st.cut[i]&&ew(i)&&st.air)W.push('엔진'+(i+1)+' 정지')}
  if(!st.tail)W.push('꼬리 파괴');if(!st.wing[0])W.push('좌익 파괴');if(!st.wing[1])W.push('우익 파괴');if(st.stall)W.push('실속');if(kt>300)W.push('과속');if(st.flap&&kt>[0,230,200,180][st.flap])W.push('플랩 과속');
  if(st.fsys&&st.fuel<1800&&st.fuel>0)W.push('연료 부족');let crit=0;
  if(st.air&&!st.dead){const p=P.position,v=st.v,sink=-v.y,landing=st.gt&&sink<7;let hit=st.hitC===undefined?99:st.hitC;
@@ -101,7 +101,7 @@ if(window.spotUpd)spotUpd();if(window.APLM){const k=.1+.9*Math.max(.5,Math.min(1
   else if(st.air&&agl<1000*.3048&&agl>15&&-st.v.y>5+agl*.02&&!ap.appr)say('Sink rate',5000,1);else if(st.air&&Math.abs(a.bk)>.66&&agl<300)say('Bank angle',5000,1);else if(kt>300)say('Overspeed',5000,1);
   if(W.includes('기어 내려'))say('Too low, gear');if(!st.air&&st.thr>.5&&kt>143&&kt<155)say('Rotate',20000);
   const q=ils();if(st.air&&q.d>0&&q.d<10000){const dm=(x,y)=>{px.fillStyle='#ff6bd6';px.fillRect(x-4,y-4,8,8)};dm(220-cl(q.x/150,-1,1)*70,152);dm(64,87+cl((q.h-q.gs)/60,-1,1)*60);if(ap.appr)TX('APPR',220,30,12,'#3ddc84','center')}}
- snd.eng(st.thr,((st.cut[0]||!st.wing[0]?0:.5)+(st.cut[1]||!st.wing[1]?0:.5)),kt,st.dead)}
+ snd.eng(st.thr,((st.cut[0]||!ew(0)?0:.5)+(st.cut[1]||!ew(1)?0:.5)),kt,st.dead)}
 
 /* ===================== UI ===================== */
 const BT={},el=(t,c,p)=>{const e=document.createElement(t);if(c)e.className=c;if(p)p.appendChild(e);return e};
@@ -206,11 +206,11 @@ $('nsw').onclick=()=>{if(st.pax)return toast('승객 탑승 중에는 목적지�
 function paint(id,c,s,o){const e=$(id);e.setAttribute('fill',c);e.setAttribute('stroke',s);e.style.opacity=o||1}
 function ui(){
  ckU();
- {for(let i=0;i<2;i++){const on=!st.cut[i]&&st.wing[i]&&!st.edead[i];BT['e'+i].classList.toggle('on',on);BT['e'+i].textContent='엔진'+(i+1)+(st.edead[i]||!st.wing[i]?' 파손':on?' ON':' OFF')}BT.fs.classList.toggle('on',!!st.fsys);cfgU();ringU();BT.fs.textContent='연료 시스템 (J) '+(st.fsys?'ON':'OFF');mi()}BT.g.classList.toggle('on',!!st.gt);BT.f.textContent='플랩 (V) '+st.flap;BT.b.classList.toggle('on',!!st.brake);BT.a.classList.toggle('on',!!st.assist);BT.p.classList.toggle('on',!!ap.on);
+ {for(let i=0;i<2;i++){const on=!st.cut[i]&&ew(i)&&!st.edead[i];BT['e'+i].classList.toggle('on',on);BT['e'+i].textContent='엔진'+(i+1)+(st.edead[i]||!ew(i)?' 파손':on?' ON':' OFF')}BT.fs.classList.toggle('on',!!st.fsys);cfgU();ringU();BT.fs.textContent='연료 시스템 (J) '+(st.fsys?'ON':'OFF');mi()}BT.g.classList.toggle('on',!!st.gt);BT.f.textContent='플랩 (V) '+st.flap;BT.b.classList.toggle('on',!!st.brake);BT.a.classList.toggle('on',!!st.assist);BT.p.classList.toggle('on',!!ap.on);
  for(let i=0;i<2;i++){BT['h'+i].classList.toggle('used',!!st.cut[i]);BT['h'+i].classList.toggle('bad',st.fire[i]>0&&!st.cut[i]);BT['b'+i].textContent=(i?'4 엔진2':'3 엔진1')+' 소화제 ×'+st.bot[i];BT['b'+i].classList.toggle('used',!st.bot[i])}
  BT.ej.classList.toggle('bad',!!st.ej);UL();
  const OK=['#10b981','#a7f3d0'],FI=['#f59e0b','#fef08a'],DE=['#991b1b','#f87171'];
- for(let i=0;i<2;i++){const w=st.wing[i]?OK:DE;paint('sv-w'+i,w[0],w[1],st.wing[i]?1:.45);const e=st.edead[i]||!st.wing[i]?DE:st.fire[i]>0?FI:st.cut[i]?['#64748b','#cbd5e1']:OK;paint('sv-e'+i,e[0],e[1],st.edead[i]||!st.wing[i]?.45:1)}
+ for(let i=0;i<2;i++){const w=st.wing[i]?OK:DE;paint('sv-w'+i,w[0],w[1],st.wing[i]?1:.45);const e=st.edead[i]||!ew(i)?DE:st.fire[i]>0?FI:st.cut[i]?['#64748b','#cbd5e1']:OK;paint('sv-e'+i,e[0],e[1],st.edead[i]||!ew(i)?.45:1)}
  paint('sv-t',...(st.tail?OK:DE),st.tail?1:.45);paint('sv-f',...(st.dead?DE:OK),st.dead?.45:1);
  $('apState').textContent=ap.on?'ENGAGED'+(ap.appr?' · ILS':ap.nav?' · LNAV':'')+(ap.taOn?' · TERR':''):'STANDBY';$('apRoute').classList.toggle('on',!!ap.nav);$('apState').style.color=ap.on?'#4ade80':'#f6bd55';
  $('apToggle').textContent=ap.on?'DISENGAGE':'AP ENGAGE';$('apToggle').classList.toggle('on',!!ap.on);

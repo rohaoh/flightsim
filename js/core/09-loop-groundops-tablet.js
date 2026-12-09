@@ -192,11 +192,11 @@ const clTick=dt=>{const c=CLN;if(c.ph<0)return;c.t+=dt;
   LHS.geometry.dispose();LHS.geometry=new THREE.TubeGeometry(new THREE.CatmullRomCurve3([A,M1,M2,new V3(E.x,E.y-.55,E.z),new V3(E.x,E.y-.2,E.z)]),36,.085,8,false);LHS.visible=LNZ.visible=true;LNZ.position.copy(E)}else LHS.visible=LNZ.visible=false};
 // --- GPU 연결 시 외부 시점 자동 시동 (2번 → 1번) ---
 const extStart=dt=>{if(cm==1||st.air||st.dead||FO){st.asT=1;return}const thr=st.thr>.1,park=!!st.gate&&!st.pb&&!thr;if(st.pb&&st.pb.ph<2){st.asT=1;return}
- const i=(park?[1]:[1,0]).find(i=>st.cut[i]&&st.wing[i]&&!st.edead[i]&&!(st.fire[i]>0)&&!(st.hnd&&st.hnd[i])&&(thr||!(st.man&&st.man[i])));if(i===undefined||(st.fsys&&st.fuel<=0)){st.asT=1;return}
+ const i=(park?[1]:[1,0]).find(i=>st.cut[i]&&ew(i)&&!st.edead[i]&&!(st.fire[i]>0)&&!(st.hnd&&st.hnd[i])&&(thr||!(st.man&&st.man[i])));if(i===undefined||(st.fsys&&st.fuel<=0)){st.asT=1;return}
  st.asT=(st.asT==null?1:st.asT)-dt;if(st.asT<=0){APU.b1=APU.b2=1;engSet(i,1);st.asT=6}};
 const autoStart=dt=>{if(GPS.ph!=2||cm==1||st.air||st.pb)return;const a=GPS.as||(GPS.as={t:0,n:0});if(a.n>=3)return;
  if(!a.n){APU.b1=APU.b2=1;if(FO)return;a.n=1;a.t=0;toast('GPU 전원 확인 — 자동 시동 시작','g')}a.t+=dt;
- if(a.n==1&&a.t>2){a.n=2;a.t=0;if(st.cut[1]&&st.wing[1]&&!st.edead[1]&&!(st.man&&st.man[1])&&!(st.hnd&&st.hnd[1]))engSet(1,1)}
+ if(a.n==1&&a.t>2){a.n=2;a.t=0;if(st.cut[1]&&ew(1)&&!st.edead[1]&&!(st.man&&st.man[1])&&!(st.hnd&&st.hnd[1]))engSet(1,1)}
  else if(a.n==2){a.n=3}};
 window.paxWin=dt=>{const bd=!st.dead&&!st.air&&st.gate&&!st.pax&&st.bd>0,hold=!st.dead&&!st.air&&st.gate&&st.pax&&!st.pb&&st.paxW>0;
  if(bd){CABIN.max=0;st.paxW=1;PXN.value=Math.min(1,st.bd*1.15+.08)}else if(st.paxW&&(st.air||st.pb||!st.gate||!st.pax))st.paxW=0;else if(hold&&(st.paxH=(st.paxH||0)+dt)>20)st.paxW=0;if(bd)st.paxH=0;
@@ -498,7 +498,7 @@ function loop(t){requestAnimationFrame(loop);const raw=Math.min(.05,(t-last)/100
   st.sus.forEach((w,i)=>{const goal=on?.12+(i==0?br:-br/2)+(i==1?tr:i==2?-tr:0):-.08;w.v+=((goal-w.x)*70-w.v*11)*dt;w.x=cl(w.x+w.v*dt,-.12,.38);if(on&&st.v.length()<.35){w.v=0;w.x+=(goal-w.x)*Math.min(1,dt*12)}gearG.children[i].position.y=-.95+w.x});
   const[n,l,r]=st.sus.map(w=>on?w.x-.12:0);mdl.position.y=-(n+l+r)*.6;mdl.rotation.set(-n*.06+(l+r)*.03,0,(r-l)*.09)}
  fx(dt);try{ffTick(dt)}catch(e){console.error(e)}mis(dt);gateTick(dt);if(window.TaxiGuide)try{TaxiGuide.frame()}catch(e){console.error(e)}fuelOps(dt);if(window.svcOps)svcOps(dt);camU(raw);
- if(!st.dead)for(let i=0;i<2;i++){const e=engO[i],run=!st.cut[i]&&st.wing[i],th=Math.max(0,(st.n1[i]-.2)/.8);e.fan.rotation.z+=st.n1[i]*40*dt;{const ag=st.n1[i]*40*dt,bl=cl((ag-.05)/.2,0,1);if(e.fm)e.fm.opacity=1-.82*bl;if(e.blur){e.blur.visible=bl>.01;e.blur.material.opacity=bl*.8;e.blur.rotation.z-=ag*.35}}e.flame.visible=run&&th>.12;if(e.flame.visible)e.flame.scale.set(.7+th*.5,.7+th*.5,.5+th*1.3+Math.random()*.15)}
+ if(!st.dead)for(let i=0;i<2;i++){const e=engO[i],run=!st.cut[i]&&ew(i),th=Math.max(0,(st.n1[i]-.2)/.8);e.fan.rotation.z+=st.n1[i]*40*dt;{const ag=st.n1[i]*40*dt,bl=cl((ag-.05)/.2,0,1);if(e.fm)e.fm.opacity=1-.82*bl;if(e.blur){e.blur.visible=bl>.01;e.blur.material.opacity=bl*.8;e.blur.rotation.z-=ag*.35}}e.flame.visible=run&&th>.12;if(e.flame.visible)e.flame.scale.set(.7+th*.5,.7+th*.5,.5+th*1.3+Math.random()*.15)}
  radars.forEach(r=>r.rotation.y+=dt*1.4);dome.userData.U.tm.value=t*.00001;dome.position.copy(C.position);ocean.position.set(P.position.x,-.04,P.position.z);ocean.material.uniforms.t.value=TU.value=performance.now()*.001;GLM.uniforms.uA.value=NI;GLM.uniforms.uS.value=R.domElement.height/(2*Math.tan(C.fov*Math.PI/360));GLO.visible=NI>.02;GLD.visible=NI<.55;GLMD.uniforms.uA.value=Math.max(0,.65-NI);GLMD.uniforms.uS.value=GLM.uniforms.uS.value;if(SKT.real&&performance.now()-SKT.t>8000){SKT.t=performance.now();const dd=new Date();skyTime(dd.getHours()+dd.getMinutes()/60+dd.getSeconds()/3600)}
  {const gh=Math.max(0,terrain(P.position.x,P.position.z)),a=Math.max(0,P.position.y-gh),sy=Math.max(.22,SUND.y),
   len=Math.min(a/sy,2200),hz=cl(280+len*.5,280,1100);
