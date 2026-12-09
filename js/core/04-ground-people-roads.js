@@ -204,12 +204,16 @@ const cityM=[],blds=new Map();
   const t=[c,e].map(v=>{const q=new THREE.CanvasTexture(v);q.encoding=THREE.sRGBEncoding;q.anisotropy=MAXA;return q});const side=new THREE.MeshStandardMaterial({map:t[0],emissiveMap:t[1],emissive:0xffffff,emissiveIntensity:0,roughness:.5,metalness:.25});cityM.push(side);
   const roof=mat(0x6b6f73);return[side,side,roof,roof,side,side]};
  const kinds=[tex('#b9b2a6','#34495c'),tex('#8a5a48','#26333f'),tex('#5d7f9c','#a9d4ee'),tex('#d7dade','#40576b')],list=[[],[],[],[]],road=mat(0x33363b),line=mat(0xd8c34a);
- CITY.forEach(([cx,cz,hx,hz])=>{
-  for(let x=cx-hx;x<=cx+hx;x+=90){S.add(mesh(new THREE.BoxGeometry(14,.5,hz*2),road,x,3.6,cz),mesh(new THREE.BoxGeometry(.7,.52,hz*2),line,x,3.62,cz))}
-  for(let z=cz-hz;z<=cz+hz;z+=90)S.add(mesh(new THREE.BoxGeometry(hx*2,.48,14),road,cx,3.6,z));
+ // 도시: 사각형 안에서 중심은 빽빽하고 가장자리는 들쭉날쭉한 유기적 모양(잡음), 공원·빈터, 가장자리는 낮은 주택가. 도로는 건물이 있는 구간만.
+ CITY.forEach(([cx,cz,hx,hz],ci)=>{
+  const sd=ci*7.31+(typeof SEED!=='undefined'?SEED:0)*.001,den=(x,z)=>{const e=Math.hypot((x-cx)/hx,(z-cz)/hz),n=nz(x*.0042+sd,z*.0042-sd)*.7+nz(x*.013-sd,z*.013+sd)*.3;return Math.max(0,1.14-e*(.74+.6*n)-(nz(x*.011+sd*2,z*.011-sd)>.8?.6:0))};
+  for(let x=cx-hx;x<=cx+hx;x+=90){let a=1e9,b=-1e9;for(let z=cz-hz;z<=cz+hz;z+=45)if(den(x,z)>.1){a=Math.min(a,z);b=Math.max(b,z)}
+   if(b>a)S.add(mesh(new THREE.BoxGeometry(14,.5,b-a+14),road,x,3.6,(a+b)/2),mesh(new THREE.BoxGeometry(.7,.52,b-a+14),line,x,3.62,(a+b)/2))}
+  for(let z=cz-hz;z<=cz+hz;z+=90){let a=1e9,b=-1e9;for(let x=cx-hx;x<=cx+hx;x+=45)if(den(x,z)>.1){a=Math.min(a,x);b=Math.max(b,x)}
+   if(b>a)S.add(mesh(new THREE.BoxGeometry(b-a+14,.48,14),road,(a+b)/2,3.6,z))}
   for(let x=cx-hx+45;x<cx+hx;x+=90)for(let z=cz-hz+45;z<cz+hz;z+=90){const core=Math.max(0,1-Math.hypot((x-cx-150)/hx,(z-cz)/hz));
-   for(const dx of[-19,19])for(const dz of[-19,19]){const y=terrain(x+dx,z+dz);if(y>12||y<2.5||Math.random()<.12)continue;
-    const w=rnd(18,30),d=rnd(18,30),h=rnd(9,24)+(Math.random()<core?rnd(25,130)*core:0),k=h>55?2+(Math.random()*2|0):(Math.random()*4|0);
+   for(const dx of[-19,19])for(const dz of[-19,19]){const dd=den(x+dx,z+dz),y=terrain(x+dx,z+dz);if(y>12||y<2.5||Math.random()>Math.min(1,(dd-.06)/.4)||Math.random()<.05)continue;
+    const low=dd<.42,w=low?rnd(12,22):rnd(18,30),d=low?rnd(12,22):rnd(18,30),h=low?rnd(5,12):rnd(9,24)+(Math.random()<core?rnd(25,130)*core:0),k=h>55?2+(Math.random()*2|0):(Math.random()*4|0);
     list[k].push([x+dx,y,z+dz,w,h,d]);const key=Math.floor((x+dx)/90)+','+Math.floor((z+dz)/90);if(!blds.has(key))blds.set(key,[]);blds.get(key).push([x+dx,y+h,z+dz,w/2,d/2])}}});
  const box=new THREE.BoxGeometry(1,1,1);box.translate(0,.5,0);const o=new THREE.Object3D();
  list.forEach((l,k)=>{const im=new THREE.InstancedMesh(box,kinds[k],l.length);l.forEach((b,i)=>{o.position.set(b[0],b[1],b[2]);o.scale.set(b[3],b[4],b[5]);o.updateMatrix();im.setMatrixAt(i,o.matrix)});im.castShadow=im.receiveShadow=true;im.frustumCulled=false;S.add(im)})}

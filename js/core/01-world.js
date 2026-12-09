@@ -60,8 +60,8 @@ const APOS=[];
   for(const f of FT)if(Math.hypot(x-f[0],z-f[1])<f[2]*1.7+Math.hypot(hx,hz))return 0;
   for(const[a,b]of[[0,0],[-1,-1],[1,-1],[-1,1],[1,1]])if(landQ(x+a*hx,z+b*hz)<.98)return 0;
   return 1};
- for(let i=2;i<RW.length;i++){if(srng()<.6)for(let t=0;t<400;t++){const rw=RW[i],hx=330+srng()*280,hz=420+srng()*420,x=rw.x+(srng()<.5?-1:1)*(1500+srng()*1300),z=rw.z+(srng()-.5)*3000;if(fit(x,z,hx,hz)){CITY.push([Math.round(x),Math.round(z),Math.round(hx),Math.round(hz)]);break}}}
- for(let n=0,t=0;n<Math.round(13*MAPSZ*MAPSZ)&&t<20000*MAPSZ*MAPSZ;t++){const hx=330+srng()*280,hz=420+srng()*420,x=500+(srng()-.5)*26000*MAPSZ,z=-5750+(srng()-.5)*27500*MAPSZ;
+ for(let i=2;i<RW.length;i++){if(srng()<.6)for(let t=0;t<400;t++){const rw=RW[i],hx=260+srng()*430,hz=320+srng()*560,x=rw.x+(srng()<.5?-1:1)*(1500+srng()*1300),z=rw.z+(srng()-.5)*3000;if(fit(x,z,hx,hz)){CITY.push([Math.round(x),Math.round(z),Math.round(hx),Math.round(hz)]);break}}}
+ for(let n=0,t=0;n<Math.round(24*MAPSZ*MAPSZ)&&t<20000*MAPSZ*MAPSZ;t++){const hx=260+srng()*430,hz=320+srng()*560,x=500+(srng()-.5)*26000*MAPSZ,z=-5750+(srng()-.5)*27500*MAPSZ;
   if(fit(x,z,hx,hz)){CITY.push([Math.round(x),Math.round(z),Math.round(hx),Math.round(hz)]);n++}}}
 // 랜덤 산지: 산맥(봉우리 줄) + 평야 위 낮은 구릉
 {const clr=(x,z,r)=>{
