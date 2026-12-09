@@ -318,7 +318,7 @@ async function warm(bp,bs){if(!cur)return;const k=bp+'/'+bs;const saveL=LT.list.
  try{applyCounts(cur.P0.map(x=>({l:x.l,n:false})),cur.S0.map(x=>({l:x.l,n:false})),bp,bs);pr=R.compileAsync(S,C)}catch(e){console.warn('[precompile]',e)}
  finally{LT.list.forEach((l,i)=>{l.layers.mask=saveL[i]});[...PAD.p,...PAD.s].forEach((l,i)=>{if(i<saveP.length)l.layers.mask=saveP[i];else{l.layers.disableAll();l.layers.enable(31)}})}
  if(pr)try{await pr}catch(e){}LT.done.add(k)}
-warmFn=warm;LT.warm=warm;
+warmFn=warm;LT.warm=warm;LT.collect=collect;
 if(/[?&]noprecompile/.test(location.search))return;
 LT.warmAll=async function(force){const todo=[];for(const p of BP.slice(0,2))for(const q of BS.slice(0,3)){const k=p+'/'+q;if(!ready(k))todo.push([p,q])}
  for(const[p,q]of todo){if(!force&&inFlight())return false;await warm(p,q);await wait(50)}return true};

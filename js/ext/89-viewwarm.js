@@ -8,6 +8,8 @@ let done=0,ready=0;const $=id=>document.getElementById(id);
 const frames=n=>new Promise(r=>{const f=()=>{if(--n<=0)r();else requestAnimationFrame(f)};requestAnimationFrame(f)});
 async function warm(){done=1;const ov=$('load'),tip=$('loadTip'),c0=cm,hid=ov&&ov.hidden,t0=tip&&tip.textContent;
  try{if(ov){ov.hidden=false;if(tip)tip.textContent='화면 준비 중…'}await frames(2);
+  /* 조명 목록은 120프레임 뒤에야 다시 만들어져서, 기체 조명이 목록에 없다가 한참 뒤 갑자기 들어오며 조명 개수가 바뀌고 셰이더 약 200개가 재컴파일됨(측정 +216) → 로딩 화면 뒤에서 미리 한 번 다시 만든다 */
+  try{const L=window.PERF_LIGHT;if(L&&L.collect){L.collect();await frames(3)}}catch(e){}
   for(const v of [1,2]){cm=v;await frames(4)}
   cm=c0;await frames(2);
   if(window.CABV&&CABV.set&&!CABV.on){CABV.set(1);await frames(5);CABV.set(0);await frames(3)}
