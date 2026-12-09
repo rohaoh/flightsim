@@ -55,7 +55,7 @@ function mkMat(old,w,len,A,B){const m=new THREE.MeshStandardMaterial({color:0xff
    if(p.y>90.&&p.y<rwL-90.){float c=mod(p.y-90.,50.);mk=max(mk,rwR(vec2(p.x,c),vec2(-.45,0.),vec2(.45,30.)));}
    vec3 paint=vec3(.86,.87,.86)*(.9+.1*n1)*(1.-rub*.55);
    diffuseColor.rgb*=mix(asp,paint,mk*.96)*(1.-rwWet*.38*(1.-mk*.5));}`)
-  .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=clamp(roughnessFactor-.08,0.,1.);\n{float pd=smoothstep(.42,.66,rN(vRWP.xz*.09+vec2(5.3,1.7))*.6+rN(vRWP.xz*.5)*.4)*rwWet;roughnessFactor=mix(roughnessFactor,.07,pd*.85);roughnessFactor=mix(roughnessFactor,.2,rwWet*.5);}')};
+  .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=clamp(roughnessFactor-.08,0.,1.);\n{float pd=smoothstep(.52,.68,rN(vRWP.xz*vec2(.07,.16)+vec2(5.3,1.7))*.65+rN(vRWP.xz*.6)*.35)*rwWet;roughnessFactor=mix(roughnessFactor,.07,pd*.7);roughnessFactor=mix(roughnessFactor,.2,rwWet*.5);}')};
  m.customProgramCacheKey=()=>'rwy3';return m}
 function run(){let n=0;S.traverse(o=>{if(!o.isMesh||o.userData.rwy2)return;const m=o.material,g=o.geometry;
  if(!m||!m.map||!m.map.image||m.map.image.width!==256||!(m.map.image.height>=2048))return;
