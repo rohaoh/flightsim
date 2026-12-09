@@ -130,7 +130,7 @@ function ltApply(L,E,t,n){if(!L)return;L.nav.forEach(o=>o.visible=!!E.nav);{cons
   (L.sp2||[]).forEach(o=>o.intensity=E.lnd?LTI.wing*n*n:0);
   if(L.lm)for(const k of['lnd','txi','tof'])L.lm[k].forEach(m=>{if(E[k])m.material.color.setRGB(3,2.9,2.6);else m.material.color.setHex(0xcfd6dc)})}
  if(L.spot){const k=n*n;L.spot.intensity=((E.lnd?LTI.noseL:0)+(E.txi?LTI.noseT:0))*k;L.spot.angle=E.lnd?.17:.36}
- L.logoM.forEach(m=>{m.emissive.copy(m.color).multiplyScalar(E.logo?.1+.45*n:0)})}
+ L.logoM.forEach((m,i)=>{m.emissive.copy(m.color).multiplyScalar(E.logo?(i===2?.04+.12*n:.1+.45*n):0)})}
 const LGp=new V3(),LGv=new V3(),LGf=new V3();
 // 객실 창 조명: 야간에만 emissive 로 켜지며, 배터리가 꺼지면 어두워진다 (낮/밤 전환 sky() 후에도 다음 프레임에 다시 맞춘다)
 let WINM=[];
