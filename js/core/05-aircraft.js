@@ -96,7 +96,7 @@ function cusRebuild(){// ACT 의 커스텀 구간(기본 기종 뒤)을 저장 �
  const nb=ACT.findIndex(t=>t.cus);if(nb>=0)ACT.length=nb;CUS.forEach(c=>ACT.push(customType(c)))}
 function cusSave(){try{localStorage.setItem('sim_custom',JSON.stringify(CUS))}catch(e){}}
 cusRebuild();try{ACI=Math.max(0,Math.min(ACT.length*2-1,+localStorage.getItem('sim_ac')||0))|0}catch(e){}
-let LTS=null,LS={auto:1,nav:0,bcn:0,stb:0,lnd:0,txi:0,tof:0,logo:0};let FMAX=19000,FB=6,TT=120000,EM=48000,PXL=110,PXH=176;const APD=RW.map((r,i)=>{const big=CITY.some(c=>Math.hypot(c[0]-r.x,c[1]-r.z)<3500)?1:0;return big?{big,fuel:[.74,.7,.72,.71,.73][i],fee:[1200,1100,1150,1150,1180][i],fm:[1.4,1.3,1.35,1.35,1.38][i]}:{big,fuel:[.6,.58,.6,.56,.64][i],fee:[400,380,400,350,450][i],fm:[.8,.78,.8,.75,.85][i]}}),apD=i=>APD[i]||APD[2],FMK=[1,1,1,1,1],fuelP=i=>apD(i).fuel*(FMK[i]||1),apIx=(x,z)=>{let b=0,m=1e12;RW.forEach((r,i)=>{const d=Math.hypot(r.x-x,r.z-z);if(d<m){m=d;b=i}});return b},CFG={dep:0,dst:1,free:0,ring:2,st:'gate',gate:0,dgate:0};let FS=1,TOT=[0,0],MONEY=0,LED={fuel:0,fee:0,gate:0,svc:0},NEG=0;
+let LTS=null,LS={auto:1,nav:0,bcn:0,stb:0,lnd:0,txi:0,tof:0,logo:0};let FMAX=19000,FB=6,TT=120000,EM=48000,PXL=110,PXH=176,WPT=.5;const APD=RW.map((r,i)=>{const big=CITY.some(c=>Math.hypot(c[0]-r.x,c[1]-r.z)<3500)?1:0;return big?{big,fuel:[.74,.7,.72,.71,.73][i],fee:[1200,1100,1150,1150,1180][i],fm:[1.4,1.3,1.35,1.35,1.38][i]}:{big,fuel:[.6,.58,.6,.56,.64][i],fee:[400,380,400,350,450][i],fm:[.8,.78,.8,.75,.85][i]}}),apD=i=>APD[i]||APD[2],FMK=[1,1,1,1,1],fuelP=i=>apD(i).fuel*(FMK[i]||1),apIx=(x,z)=>{let b=0,m=1e12;RW.forEach((r,i)=>{const d=Math.hypot(r.x-x,r.z-z);if(d<m){m=d;b=i}});return b},CFG={dep:0,dst:1,free:0,ring:2,st:'gate',gate:0,dgate:0};let FS=1,TOT=[0,0],MONEY=0,LED={fuel:0,fee:0,gate:0,svc:0},NEG=0;
 
 /* ===== 항공기 조명 시스템 ===== */
 let _GT=null;const glowTex=()=>_GT||(_GT=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d'),r=g.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,'rgba(255,255,255,1)');r.addColorStop(.12,'rgba(255,255,255,.7)');r.addColorStop(.35,'rgba(255,255,255,.22)');r.addColorStop(.7,'rgba(255,255,255,.05)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,64,64);return new THREE.CanvasTexture(c)})());
@@ -142,7 +142,7 @@ function winPow(){if(!P)return;if(winPow.p!==P){winPow.p=P;WINM=[];P.traverse(o=
 function ltUpd(t){try{winPow()}catch(e){}ltApply(LTS,ltEff(),t,NI||0);if(!LTS||!P)return;P.getWorldQuaternion(QD);LGf.set(0,-.12,-1).applyQuaternion(QD);
  for(const k of['lnd','txi','tof'])for(const o of LTS[k]){if(!o.userData.gl||!o.visible)continue;o.getWorldPosition(LGp);LGv.copy(C.position).sub(LGp).normalize();const f=Math.max(0,LGv.dot(LGf));const dd=LGp.distanceTo(C.position);o.material.opacity=(.06+.94*Math.pow(f,4))*Math.min(1,Math.max(0,(dd-6)/20))}}
 function build(){
- const TY=ACT[ACI>>1]||ACT[0],LV=ACL[TY.al[ACI&1]];LTS={nav:[],bcn:[],stb:[],lnd:[],txi:[],tof:[],logoM:[],spot:null,pl:[],sp2:[],lm:{lnd:[],txi:[],tof:[]}};const SP=specOf(TY);HG=4.4*TY.s/1.8;HB=2.7*TY.s/1.8;FMAX=TY.f;FB=TY.fb;TT=TY.t;TMK=TY.tmk||.45;EM=TY.em;WA=TY.w;VR=TY.vr;PXL=TY.px[0];PXH=TY.px[1];
+ const TY=ACT[ACI>>1]||ACT[0],LV=ACL[TY.al[ACI&1]];LTS={nav:[],bcn:[],stb:[],lnd:[],txi:[],tof:[],logoM:[],spot:null,pl:[],sp2:[],lm:{lnd:[],txi:[],tof:[]}};const SP=specOf(TY);HG=4.4*TY.s/1.8;HB=2.7*TY.s/1.8;FMAX=TY.f;FB=TY.fb;TT=TY.t;TMK=TY.tmk||.45;EM=TY.em;WA=TY.w;VR=TY.vr;PXL=TY.px[0];PXH=TY.px[1];WPT=PXH<=24?1.1:.5;
  P=new THREE.Group();mdl=new THREE.Group();mdl.scale.set(TY.s,TY.s,TY.s*TY.l*SP.fl);P.add(mdl);
  // 두랄루민: 은회색, 반광, 패널 얼룩·이음선·리벳
  const sk=document.createElement('canvas');sk.width=sk.height=256;const k=sk.getContext('2d');
@@ -262,7 +262,7 @@ function build(){
    const k=c.map(p=>[p[0],p[1]*sd]);quad(k,seal,.018,1.12);quad(k,glass,.024,1);
    ringG(k,seal,1.0,.024,1.025,.034);ringG(k,frame,1.025,.034,1.13,.034);ringG(k,frame,1.13,.034,1.15,.019)}
   // 객실 창: 둥근 사각형
-  for(let z=-6;z<=6.6;z+=.5){const a=Math.acos(cl(.43/rad(z),-1,1));
+  for(let z=-6;z<=6.6;z+=WPT){const a=Math.acos(cl(.43/rad(z),-1,1));
    const cm1=cabins[(wn++*7)%11%4],oval=(m,off,g,uvf,g0=0)=>surfG((u,v)=>{const q=g*(g0+(1-g0)*u),t=v*6.2832,c=Math.cos(t),n=Math.sin(t);return[z+Math.sign(c)*Math.pow(Math.abs(c),.6)*.11*q,sd*(a+Math.sign(n)*Math.pow(Math.abs(n),.6)*.12*q)]},2,20,m,off,uvf);
    oval(seal,.010,1.44);oval(frame,.016,1.3);
    {const wm=oval(cm1,.022,1,(zz,aa)=>[(zz-z)/.22+.5,(a-Math.abs(aa))/.24+.5]),n=wm.geometry.attributes.position.count;wm.geometry.setAttribute('aWl',new THREE.BufferAttribute(new Float32Array(n).fill(Math.random()),1));wm.geometry.setAttribute('aWz',new THREE.BufferAttribute(new Float32Array(n).fill(cl((z+6)/12.6,0,1)),1))}

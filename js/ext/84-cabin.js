@@ -382,14 +382,17 @@ function make(){const s=mdl.scale.x,T=texs();const G=new THREE.Group();G.name='c
  const xs=(lay,sw,ai)=>{const w=lay.reduce((a,b)=>a+b,0)*sw+(lay.length-1)*ai;let x=-w/2;const out=[],blk=[];for(let k=0;k<lay.length;k++){const b=[];for(let i=0;i<lay[k];i++){out.push(x+sw/2);b.push(x+sw/2);x+=sw}blk.push(b);x+=ai}return{x:out,blk,aisles:blk.slice(0,-1).map((b,k)=>(b[b.length-1]+blk[k+1][0])/2)}};
  const E1=xs(ECO,seatW,aisle),B1=xs(BUS,.64,.55);
  // 편의시설 구역(앞 fd·뒤 ad m)과 이코노미 좌석 간격: 이 기종 최대 탑승 인원(+시점용 2석)을 앉힐 수 있는 것 중 시설이 가장 많은 배치
- const plan=(fd,ad,pitch,nb)=>{const rows=[];let z=Z0+(fd?fd+.6:1.0);for(let r=0;r<(nb==null?3:nb);r++){rows.push({z,b:1});z+=1.05}z+=.25;while(z<Z1-(ad?ad+.45:.75)){rows.push({z,b:0});z+=pitch}
+ const plan=(fd,ad,pitch,nb,rv)=>{const rows=[];if(rv)rows.push(...rv);else{let z=Z0+(fd?fd+.6:1.0);for(let r=0;r<(nb==null?3:nb);r++){rows.push({z,b:1});z+=1.05}z+=.25;while(z<Z1-(ad?ad+.45:.75)){rows.push({z,b:0});z+=pitch}}
  const seats=[],arms=[];
   for(const rw of rows){const L_=rw.b?B1:E1,sc=rw.b?[1.3,1.06,1.2]:[1,1,1],hwz=hw(rw.z,yF+.65)-.08;
    for(const b of L_.blk){const ok=b.filter(x=>Math.abs(x)+(rw.b?.32:.245)<hwz);if(!ok.length)continue;for(const x of ok)seats.push({x,z:rw.z,sc,b:rw.b});
     const sw=rw.b?.64:seatW;for(let i=0;i<=ok.length;i++)arms.push({x:ok[0]-sw/2+i*sw,z:rw.z,sc})}}
   return{rows,seats,arms,fd,ad,pitch}};
  const need=(typeof PXH==='number'?PXH:176)+2;let PL=null;
- for(const o of[[1.95,2.3,.79,3],[1.95,2.3,.77,3],[1.95,2.3,.79,2],[1.95,2.3,.77,2],[1.95,2.3,.75,2],[1.8,2.2,.76,2],[1.8,2.2,.74,2],[0,2.3,.78,3],[0,2.3,.75,3],[0,0,.8,3]]){const p=plan(...o);if(p.seats.length>=need){PL=p;break}}
+ /* 소형 비즈니스 제트(최대 24명 이하): 여객기식 빽빽한 일반석 대신 넓은 간격의 비즈니스 좌석만, 정원에 맞는 줄 수를 객실 길이에 고르게 배치 */
+ if(PXH<=24){const z0=Z0+1.95+.6,zE=Z1-(2.3+.45),one=z=>{const h=hw(z,yF+.65)-.08;let n=0;for(const bk of B1.blk)n+=bk.filter(x=>Math.abs(x)+.32<h).length;return n},per=Math.max(1,one(z0+2)),rn=Math.max(2,Math.ceil(need/per)),pit=Math.max(1.05,Math.min(2.4,(zE-z0)/rn)),rv=[];
+  for(let i=0;i<rn;i++)rv.push({z:z0+i*pit,b:1});const p=plan(1.95,2.3,pit,0,rv);if(p.seats.length>=need)PL=p}
+ if(!PL)for(const o of[[1.95,2.3,.79,3],[1.95,2.3,.77,3],[1.95,2.3,.79,2],[1.95,2.3,.77,2],[1.95,2.3,.75,2],[1.8,2.2,.76,2],[1.8,2.2,.74,2],[0,2.3,.78,3],[0,2.3,.75,3],[0,0,.8,3]]){const p=plan(...o);if(p.seats.length>=need){PL=p;break}}
  if(!PL)PL=plan(0,0,.8);
  const{rows,seats,arms,fd,ad}=PL,ZF=Z0+fd,ZA=Z1-ad;
  const yC=Math.min(yF+2.32,Rm(0)*.8),yBb=yF+1.8,yBt=Math.min(yF+2.16,yC-.04);
@@ -399,14 +402,14 @@ function make(){const s=mdl.scale.x,T=texs();const G=new THREE.Group();G.name='c
  {const g=sweep(Z0,Z1,NZ,z=>{const w=hw(z,yF);return[[w,yF],[-w,yF]]},1);g.attributes.uv.array.forEach((v,i,a)=>{a[i]=v*.8});const m=new THREE.Mesh(g,floorM);G.add(m);
   const fb=sweep(Z0,Z1,NZ,z=>{const w=hw(z,yF);return[[-w,yF-.02],[w,yF-.02]]});G.add(new THREE.Mesh(fb,cabMat({color:0x30363d})))}
  // 2) 측벽(창 구멍은 셰이더로)
- const linM=cabMat({map:T.lining,roughness:.7,side:THREE.DoubleSide},sh=>{sh.uniforms.uS={value:s};
+ const linM=cabMat({map:T.lining,roughness:.7,side:THREE.DoubleSide},sh=>{sh.uniforms.uS={value:s};sh.uniforms.uWp={value:WPT};
   sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vLP;').replace('#include <begin_vertex>','#include <begin_vertex>\nvLP=position;');
   sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>
-uniform float uS;varying vec3 vLP;
+uniform float uS;uniform float uWp;varying vec3 vLP;
 float hullR(float z){float zs[13]=float[13](-10.6,-10.25,-9.65,-8.8,-7.7,-6.2,-3.8,0.,4.8,7.3,9.1,10.2,10.8);float rs[13]=float[13](.035,.18,.48,.88,1.18,1.38,1.48,1.5,1.46,1.3,.98,.58,.12);
  for(int i=1;i<13;i++){if(z<=zs[i]||i==12)return mix(rs[i-1],rs[i],clamp((z-zs[i-1])/(zs[i]-zs[i-1]),0.,1.));}return rs[12];}`)
   .replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>
-  {float zf=vLP.z/uS;float zc=clamp(floor((zf+6.)/.5+.5)*.5-6.,-6.,6.5);float ac=acos(clamp(.43/hullR(zc),-1.,1.));float a=atan(abs(vLP.x),vLP.y);
+  {float zf=vLP.z/uS;float zc=clamp(floor((zf+6.)/uWp+.5)*uWp-6.,-6.,6.5);float ac=acos(clamp(.43/hullR(zc),-1.,1.));float a=atan(abs(vLP.x),vLP.y);
    float q=1.22;if(pow(abs(zf-zc)/(.11*q),1.667)+pow(abs(a-ac)/(.12*q),1.667)<1.)discard;}`)});linM.userData.k='lin';
  {const cm=linM.customProgramCacheKey;linM.customProgramCacheKey=()=>'cabLin'}
  for(const sd of[-1,1]){const g=sweep(Z0,Z1,NZ*2,z=>{const r=Ri(z),a0=Math.acos(Math.max(-1,yF/r)),a1=Math.acos(Math.min(1,yBt/r)),pts=[];for(let j=0;j<=22;j++){const a=a0+(a1-a0)*j/22;pts.push([sd*r*Math.sin(a),r*Math.cos(a)])}return sd>0?pts:pts.reverse()},.6);
@@ -417,7 +420,7 @@ float hullR(float z){float zs[13]=float[13](-10.6,-10.25,-9.65,-8.8,-7.7,-6.2,-3
  {const revM=cabMat({color:0xe6e8e5,roughness:.6,side:THREE.DoubleSide}),paneM=new THREE.MeshPhysicalMaterial({fog:false,color:0x9fb8c8,transparent:true,opacity:.12,roughness:.05,depthWrite:false,side:THREE.DoubleSide}),
    shM=cabMat({color:0xd8dcda,roughness:.55,side:THREE.DoubleSide});const RV=[],PN=[],SHD=[];
   const se=(t,p)=>Math.sign(t)*Math.pow(Math.abs(t),p);
-  for(const sd of[-1,1])for(let zf=-6;zf<=6.6;zf+=.5){const zm=zf*s,ac=Math.acos(Math.min(1,.43/acRad(zf)));
+  for(const sd of[-1,1])for(let zf=-6;zf<=6.6;zf+=WPT){const zm=zf*s,ac=Math.acos(Math.min(1,.43/acRad(zf)));
    const P=(zz,aa,r)=>[sd*r*Math.sin(aa),r*Math.cos(aa),zz];
    const ring=(q,r,zfz)=>{const o=[];for(let i=0;i<=24;i++){const t=i/24*6.2832,c=Math.cos(t),n=Math.sin(t),z2=zf+se(c,.6)*.11*q,a2=ac+se(n,.6)*.12*q;o.push(P(z2*s,a2,(r==null?acRad(z2)*s+.02*s:Ri(z2*s))))}return o};
    const A=ring(1.22,0),B=ring(1.0,null);// 안쪽(측벽) → 바깥(유리)
