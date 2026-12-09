@@ -337,6 +337,8 @@ function arwRings(){const p=P.position,show=!CFG.free&&(CFG.ring>0||(ap&&ap.nav)
   const vis=show&&((x-p.x)*d[0]+(z-p.z)*d[1])>60;m.visible=vis;if(vis){const f=nx;nx=false;m.material.color.setHex(f?0xfacc15:0x38bdf8);m.material.opacity=f?.85:.35}})}
 // 안내선: 링 사이 직선 대신 평활화된 실제 경로(곡선)를 그림
 function pathLine(){const D=FP.path;if(!D||FP.npl!==NPL||!RL.visible)return;const a=RL.geometry.attributes.position.array,p=P.position;let k=0;a[k++]=p.x;a[k++]=p.y;a[k++]=p.z;
+ /* 이륙 링이 남아 있으면 안내선이 그 링들을 차례로 지나 경로(순항 링)로 이어지게 */
+ if(RRn<1)for(const r of DEP.r)if(r.visible&&k<a.length-3){a[k++]=r.position.x;a[k++]=r.position.y;a[k++]=r.position.z}
  const tr=st.air?track(p):null,s0=tr?tr.s:(D.sA||0),end=Math.min(D.L,(D.sF||D.L)+200),stp=Math.max(150,(end-s0)/400);
  for(let s=s0+stp;s<=end&&k<a.length-3;s+=stp){a[k++]=D.xAt(s);a[k++]=D.yAt(s);a[k++]=D.zAt(s)}RL.geometry.setDrawRange(0,k/3);RL.geometry.attributes.position.needsUpdate=true}
 // 조종 보조 표시: 다음 선회 경사·반경, 편류 보정
