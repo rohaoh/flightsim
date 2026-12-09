@@ -36,10 +36,10 @@ float rwEnd(vec2 p,float g0,float g1,float gl){float w2=rwW*.5,m=0.;
 const mats=new Map();
 function mkMat(old,w,len,A,B){const m=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.72,metalness:0,envMapIntensity:.5,polygonOffset:true,polygonOffsetFactor:old.polygonOffsetFactor||-4,polygonOffsetUnits:old.polygonOffsetUnits||-4});
  const a=String(A).padStart(2,'0'),b=String(B).padStart(2,'0');
- const u={rwAt:{value:AT},rwW:{value:w},rwL:{value:len},rwA:{value:new THREE.Vector3(GI(a[0]),GI(a[1]),GI(A.suf))},rwB:{value:new THREE.Vector3(GI(b[0]),GI(b[1]),GI(B.suf))}};
+ const WET=window.RWWET||(window.RWWET={value:0}),u={rwWet:WET,rwAt:{value:AT},rwW:{value:w},rwL:{value:len},rwA:{value:new THREE.Vector3(GI(a[0]),GI(a[1]),GI(A.suf))},rwB:{value:new THREE.Vector3(GI(b[0]),GI(b[1]),GI(B.suf))}};
  m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,u);
   sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec2 vRU;varying vec3 vRWP;').replace('#include <uv_vertex>','#include <uv_vertex>\nvRU=uv;').replace('#include <worldpos_vertex>','#include <worldpos_vertex>\nvRWP=(modelMatrix*vec4(transformed,1.)).xyz;');
-  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec2 vRU;varying vec3 vRWP;uniform sampler2D rwAt;uniform float rwW,rwL;uniform vec3 rwA,rwB;\nfloat rH(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}\nfloat rN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(rH(i),rH(i+vec2(1.,0.)),f.x),mix(rH(i+vec2(0.,1.)),rH(i+vec2(1.,1.)),f.x),f.y);}'+FRAG)
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec2 vRU;varying vec3 vRWP;uniform sampler2D rwAt;uniform float rwW,rwL,rwWet;uniform vec3 rwA,rwB;\nfloat rH(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}\nfloat rN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(rH(i),rH(i+vec2(1.,0.)),f.x),mix(rH(i+vec2(0.,1.)),rH(i+vec2(1.,1.)),f.x),f.y);}'+FRAG)
   .replace('#include <map_fragment>',`{
    vec2 p=vec2((vRU.x-.5)*rwW,vRU.y*rwL);vec2 q=vec2(-p.x,rwL-p.y);vec2 wp=vRWP.xz;float dd=length(vRWP-cameraPosition);
    float n1=rN(wp*1.9),n2=rN(wp*.31+3.7),n3=rN(wp*.045+9.1);
@@ -54,9 +54,9 @@ function mkMat(old,w,len,A,B){const m=new THREE.MeshStandardMaterial({color:0xff
    float mk=max(rwEnd(p,rwA.x,rwA.y,rwA.z),rwEnd(q,rwB.x,rwB.y,rwB.z));
    if(p.y>90.&&p.y<rwL-90.){float c=mod(p.y-90.,50.);mk=max(mk,rwR(vec2(p.x,c),vec2(-.45,0.),vec2(.45,30.)));}
    vec3 paint=vec3(.86,.87,.86)*(.9+.1*n1)*(1.-rub*.55);
-   diffuseColor.rgb*=mix(asp,paint,mk*.96);}`)
-  .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=clamp(roughnessFactor-.08,0.,1.);')};
- m.customProgramCacheKey=()=>'rwy2';return m}
+   diffuseColor.rgb*=mix(asp,paint,mk*.96)*(1.-rwWet*.38*(1.-mk*.5));}`)
+  .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=clamp(roughnessFactor-.08,0.,1.);\n{float pd=smoothstep(.42,.66,rN(vRWP.xz*.09+vec2(5.3,1.7))*.6+rN(vRWP.xz*.5)*.4)*rwWet;roughnessFactor=mix(roughnessFactor,.07,pd*.85);roughnessFactor=mix(roughnessFactor,.2,rwWet*.5);}')};
+ m.customProgramCacheKey=()=>'rwy3';return m}
 function run(){let n=0;S.traverse(o=>{if(!o.isMesh||o.userData.rwy2)return;const m=o.material,g=o.geometry;
  if(!m||!m.map||!m.map.image||m.map.image.width!==256||!(m.map.image.height>=2048))return;
  if(!g||g.type!=='PlaneGeometry'||!g.parameters||g.parameters.height<800)return;
