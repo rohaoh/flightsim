@@ -116,7 +116,7 @@ const build=()=>{const c=ED.cfg,s=c.spec,e=c.eng;
   for(const[key,l,a,bb,st]of L)b+=rg('ae_'+key,l,s[key],a,bb,st);
   if(k==='fus')b+='<label><span>동체 재질</span><select id="aeFm">'+FMN.map((m,i)=>'<option value="'+i+'"'+(i===s.fm?' selected':'')+'>'+m+'</option>').join('')+'</select></label><label><span>동체 색</span><select id="aeFc">'+FCOL.map((q,i)=>'<option value="'+i+'"'+(q[1]===s.fc?' selected':'')+'>'+q[0]+'</option>').join('')+'</select></label>';
   h+=sec(n,b,0)}
- h+='<div class="bt"><button id="aeSv">저장</button><button id="aeGo">저장하고 출발</button><button id="aeDl">삭제</button><button id="aeCn">닫기</button></div>';
+ h+='<div class="bt"><button id="aeSv">저장</button><button id="aeGo">저장하고 출발</button><button id="aeDl">삭제</button><button id="aeCn">닫기</button><button id="aeCp">공유 코드 복사</button><button id="aeIm">코드 불러오기</button></div>';
  const keep=[...P.querySelectorAll('details')].map(d=>d.open);P.innerHTML=h;if(keep.length)P.querySelectorAll('details').forEach((d,i)=>{if(i<keep.length)d.open=keep[i]});wire()};
 function wire(){const c=ED.cfg,s=c.spec,e=c.eng,q=id=>$(id);
  q('aeN').oninput=ev=>{c.name=ev.target.value.trim()||'커스텀'};
@@ -136,7 +136,22 @@ function wire(){const c=ED.cfg,s=c.spec,e=c.eng,q=id=>$(id);
  q('aeSv').onclick=()=>save(0);q('aeGo').onclick=()=>save(1);
  q('aeDl').onclick=()=>{if(ED.slot>=0&&confirm('이 기체를 삭제할까요?')){CUS.splice(ED.slot,1);cusSave();close(1)}else close(0)};
  q('aeCn').onclick=()=>close(0);
+ q('aeCp').onclick=()=>shareCopy();q('aeIm').onclick=()=>shareLoad();
  q('aeDl').style.display=ED.slot>=0?'':'none'}
+/* 공유 코드: 형상을 짧은 글자열로 만들어 복사/붙여넣기 (다른 사람·다른 기기와 기체 주고받기). 불러올 때는 모든 값을 슬라이더 범위로 보정 */
+const SHP='FSAC1:';
+function shareEnc(c){const o={n:c.name,b:c.base,l:c.livery,t:c.seats,s:c.spec,e:c.eng};return SHP+btoa(unescape(encodeURIComponent(JSON.stringify(o))))}
+function shareDec(txt){const m=String(txt||'').trim();if(m.indexOf(SHP)!==0)throw 0;const o=JSON.parse(decodeURIComponent(escape(atob(m.slice(SHP.length)))));
+ const nb=nDef(),b=Math.max(0,Math.min(nb-1,o.b|0)),f=fromBase(b),rng={};for(const[,,L]of SL)for(const[k,,lo,hi]of L)rng[k]=[lo,hi];
+ const num=(v,lo,hi,d)=>(typeof v==='number'&&isFinite(v))?Math.max(lo,Math.min(hi,v)):d;
+ for(const k in rng)f.spec[k]=num(o.s&&o.s[k],rng[k][0],rng[k][1],f.spec[k]);
+ f.spec.wl=o.s&&o.s.wl?1:0;f.spec.tt=o.s&&o.s.tt?1:0;f.spec.fm=Math.max(0,Math.min(FMN.length-1,(o.s&&o.s.fm)|0));
+ f.spec.fc=(o.s&&FCOL.some(q=>q[1]===o.s.fc))?o.s.fc:null;
+ const e=o.e||{};f.eng.n=Math.max(1,Math.min(4,e.n|0||f.eng.n));f.eng.kind=e.kind==='prop'?'prop':'fan';f.eng.mount=e.mount==='fuse'?'fuse':'wing';f.eng.sc=num(e.sc,.4,1.5,f.eng.sc);f.eng.tm=num(e.tm,.4,2.2,1);
+ f.livery=Math.max(0,o.l|0);f.seats=Math.max(1,Math.min(600,o.t|0||f.seats));f.name=String(o.n||'공유').slice(0,16);return f}
+function shareCopy(){const code=shareEnc(ED.cfg);let ok=0;try{navigator.clipboard.writeText(code).then(()=>tst('공유 코드를 복사했어요'),()=>{prompt('공유 코드 (복사하세요)',code)});ok=1}catch(e){}if(!ok)prompt('공유 코드 (복사하세요)',code)}
+function shareLoad(){const t=prompt('공유 코드를 붙여넣으세요');if(!t)return;let f;try{f=shareDec(t)}catch(e){return tst('코드를 읽을 수 없어요')}
+ ED.cfg=f;fkKey='';fkCheck();build();apply(1);tst('불러왔어요: '+f.name+' (저장하면 슬롯에 담겨요)')}
 function endEdit(){ED=null;clearTimeout(tm);clearTimeout(fkT);clearTimeout(wtT);acp.classList.remove('ed');if(window.WT){WT.show(false);if(WT.fuseFk)WT.fuseFk({fn:1,tf:1},()=>{})}C.style.visibility='visible'}
 function save(go){const c=ED.cfg;c.name=c.name||'커스텀';if(ED.slot>=0)CUS[ED.slot]=c;else if(CUS.length>=CUSMAX)return tst('저장 슬롯이 가득 찼어요 (최대 '+CUSMAX+'개) — 기존 기체를 삭제하세요');else{CUS.push(c);ED.slot=CUS.length-1}
  cusSave();const idx=nDef()+ED.slot;cusRebuild();endEdit();acHook.fill();acHook.sel(idx*2);acHook.refresh(idx*2);tst('저장했어요: '+c.name);if(go)$('acGo').click()}
