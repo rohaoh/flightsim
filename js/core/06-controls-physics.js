@@ -312,7 +312,7 @@ function apprOK(){const q=ils(),hd=((att().hd+180)%360)-180;
  for(let d=1500;d<=Math.min(q.d,14000);d+=500){if(obsH(q.rw.x,q.rw.z+q.rw.len/2-300+d)+60+HG>q.rw.el+HG+d*.0524)return'ILS 불가: 진입 경로에 지형·장애물'}
  return''}
 function appr(){if(st.dead||st.ej)return;if(ap.appr){ap.appr=ap.on=0;gyro.ready=false;return toast('접근 모드 해제')}const w=apprOK();if(w)return toast(w,'w');
- ap.on=ap.appr=1;ap.nav=0;ap.taOn=0;ap.taH=null;ap.i=0;ap.gy=0;ap.xi=0;st.ps=null;st.sa=0;st.trim=0;st.spl=0;st.gt=1;st.flap=3;toast('APPR: ILS 자동착륙 — 중앙선 자동 포착','g')}
+ ap.on=ap.appr=1;ap.nav=0;ap.taOn=0;ap.taH=null;ap.i=0;ap.gy=0;ap.xi=0;ap.gi=0;st.ps=null;st.sa=0;st.trim=0;st.spl=0;st.gt=1;st.flap=3;toast('APPR: ILS 자동착륙 — 중앙선 자동 포착','g')}
 function goAround(why){st.gt=0;st.flap=Math.min(st.flap,1);st.thr=1;ap.spdT=100;ap.i=0;ap.taOn=0;ap.taH=null;ap.gaN=(ap.gaN||0)+1;
  if(!CFG.free&&ap.gaN<2){ap.nav=1;routeSet();toast(why+' — 경로를 다시 잡고 한 번 더 진입해요','w')}
  else{ap.nav=0;ap.navArm=0;toast(why+(CFG.free?'':' · 두 번째라 자동 재접근을 멈춰요. 고도 유지 중 — LNAV를 다시 켜거나 수동 착륙하세요'),'w')}}
@@ -399,8 +399,16 @@ function step(dt){
  if(ap.on){ta=apTA(p,v,at);if(ta&&ap.appr&&ta.ex>0){ap.appr=0;ap.vs=0;ap.altT=p.y+250;ap.hdgT=ta.h!=null?ta.h:at.hd;goAround('지형·장애물 — 접근 중단, 복행')}}
  if(ap.on&&ap.appr){const q=ils(),gsp=Math.max(30,Math.hypot(v.x,v.z)),trk=Math.atan2(v.x,-v.z)*57.2958,drift=((trk-at.hd+540)%360)-180,ax=Math.abs(q.x);
   ap.xi=0;
-  const want=cl(-q.x*.05,-30,30);ap.hdgT=(want-cl(drift,-15,15)+360)%360;ap.spdT=q.h<15?62:70;
-  ap.vs=q.h<15?-Math.max(.8,q.h*.2):cl(-gsp*.0524+(q.gs-q.h)*.12,-7,2);
+  /* 접근 속도: 기종·현재 무게의 착륙 형상 실속속도 x1.3 (먼 거리에서는 +5m/s 에서 서서히 줄임). 고정 70 m/s 가 아님 */
+  const vs0=Math.sqrt(2*(EM+st.fuel)*G/(1.225*WA*2.3)),vrf=cl(vs0*1.3,48,85),eg=q.h-q.gs;
+  /* 중심선: 단거리에서는 가로 이동 명령 각도를 제한(짧은 최종에서 급선회 방지) */
+  const lim=cl(q.d/250,6,30),want=cl(-q.x*.05,-lim,lim);ap.hdgT=(want-cl(drift,-15,15)+360)%360;
+  ap.spdT=q.h<15?vrf-3:vrf+cl((q.h-30)/60,0,1)*5;
+  /* 글라이드슬로프: 비례 + 적분(맞바람·뒷바람으로 계속 쌓이는 오차 제거), 15m 이하는 부드러운 플레어 */
+  ap.gi=q.h<40?(ap.gi||0):cl((ap.gi||0)+(-eg)*.004*dt,-1.5,1.5);
+  ap.vs=q.h<15?-(.7+q.h*.16):cl(-gsp*.0524-eg*.12+ap.gi,-7,2);
+  /* 불안정 접근: 낮은 고도에서 활공각 이탈이 크면 복행 */
+  if(q.h<70&&q.h>20&&Math.abs(eg)>50){ap.appr=0;ap.altT=p.y+300;ap.hdgT=0;ap.vs=0;goAround('불안정 접근 — 복행')}
   if(q.h<60&&q.h>15&&ax>q.rw.w*.45){ap.appr=0;ap.altT=p.y+300;ap.hdgT=0;ap.vs=0;goAround('ILS 이탈 — 복행')}}
  if(ap.on&&ap.vsOn&&!ap.appr&&((ap.vsSel>.3&&p.y>=ap.altT-15)||(ap.vsSel<-.3&&p.y<=ap.altT+15)))ap.vsOn=0;
  if(ap.on){const gam=Math.asin(cl(v.y/spd,-1,1)),vsT=(ta&&ta.ex>0)?ta.vs:ap.appr?ap.vs:ap.vsOn?ap.vsSel:cl((ap.altT-p.y)*.1,ap.exp?-12:-7,ap.exp?14:9),gt=Math.asin(cl(vsT/spd,-.3,.3));ap.i=cl(ap.i+(gt-gam)*.3*dt,-.3,.3);tg.p=cl(2*(gt-gam)+ap.i,-1,1);
