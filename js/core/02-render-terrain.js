@@ -161,7 +161,8 @@ function TERRAIN_SHADER(m){m.onBeforeCompile=sh=>{sh.uniforms.uMac={value:MACT};
  mat2 tdR = mat2( 0.8, -0.6, 0.6, 0.8 );
  tdA = ( tdA + texture2D( map, tdR * vUv * 7.3 + 0.37 ).r - 0.5 ) * 1.0;
  tdB = ( tdB + texture2D( map, tdR * vUv * 0.93 + 0.61 ).r - 0.5 ) * 1.0;
- float tdN = ( 1.0 + ( tdA - 0.5 ) * 0.55 ) * ( 1.0 + ( tdB - 0.5 ) * 0.7 ) * ( 1.0 + ( tdC - 0.5 ) * 0.9 ) * ( 1.0 + ( tdD - 0.5 ) * 0.7 );
+ float tdFar = 1.0 - 0.5 * smoothstep( 500.0, 3500.0, length( vTWP - cameraPosition ) );
+ float tdN = ( 1.0 + ( tdA - 0.5 ) * 0.55 ) * ( 1.0 + ( tdB - 0.5 ) * 0.7 ) * ( 1.0 + ( tdC - 0.5 ) * 0.9 * tdFar ) * ( 1.0 + ( tdD - 0.5 ) * 0.7 * tdFar );
  #if ${TMB0?0:1}
  float tdDist = length( vTWP - cameraPosition );
  float tdNear = 1.0 - smoothstep( 25.0, 450.0, tdDist );
@@ -169,7 +170,7 @@ function TERRAIN_SHADER(m){m.onBeforeCompile=sh=>{sh.uniforms.uMac={value:MACT};
  tdN *= 1.0 + tdFine * tdNear * 0.9;
  #endif
  float tdT = texture2D( uMac, vUv * 0.037 + vec2( 0.6, 0.2 ) ).r - 0.5;
- diffuseColor.rgb *= vec3( 1.0 + tdT * 0.26, 1.0 + tdT * 0.08, 1.0 - tdT * 0.24 );
+ diffuseColor.rgb *= vec3( 1.0 + tdT * 0.26 * tdFar, 1.0 + tdT * 0.08 * tdFar, 1.0 - tdT * 0.24 * tdFar );
  diffuseColor.rgb *= clamp( tdN, 0.3, 1.9 ) * 0.9;
 #endif`).replace('#include <color_fragment>',`#include <color_fragment>
  {
