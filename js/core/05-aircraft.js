@@ -38,9 +38,13 @@ let ACI=0;try{ACI=Math.max(0,Math.min(ACT.length*2-1,+localStorage.getItem('sim_
 // ws 날개 길이배율, wc 코드 배율, wtp 날개끝 코드 배율, wth 두께 배율, wsw 후퇴(좌표/좌표), wd 상반각 추가(좌표/좌표), wy 날개 상하, wz 날개 앞뒤,
 // wl 윙렛(0 없음/1 있음), wlh 윙렛 높이 배율, hs 수평꼬리 길이, hc 수평꼬리 코드, hd 수평꼬리 상반각, vs 수직꼬리 높이, vc 수직꼬리 코드, tt T형 꼬리(0..1),
 // fd 동체 지름 배율, fl 동체 길이 배율(추가)
-const SPD={ws:1,wc:1,wtp:1,wth:1,wsw:0,wd:0,wy:0,wz:0,wl:1,wlh:1,hs:1,hc:1,hd:0,fm:0,fc:null,vs:1,vc:1,tt:0,fd:1,fl:1,gx:2.45};
+const SPD={ws:1,wc:1,wtp:1,wth:1,wsw:0,wd:0,wy:0,wz:0,wl:1,wlh:1,hs:1,hc:1,hd:0,fm:0,fc:null,vs:1,vc:1,tt:0,fd:1,fl:1,gx:2.45,fn:1,tf:1,fk:1};
 // 동체 재질 프리셋: 0 도장(기본), 1 복합재(무광), 2 연마 알루미늄, 3 광택 도장, 4 티타늄
 const FMAT=[{},{metalness:0,roughness:.5,clearcoat:.25,clearcoatRoughness:.4},{color:0xdfe3e8,metalness:.95,roughness:.14,clearcoat:0},{metalness:.1,roughness:.12,clearcoat:1,clearcoatRoughness:.02},{color:0xb9b2a6,metalness:.85,roughness:.3,clearcoat:0}];
+// 동체 선반 테이블 [z, 반경]: fn 기수 둥글기(>1 뭉툭), tf 꼬리 둥글기(>1 뭉툭). 기본값이면 원래 값 그대로.
+const FPR0=[[-10.6,.035],[-10.25,.18],[-9.65,.48],[-8.8,.88],[-7.7,1.18],[-6.2,1.38],[-3.8,1.48],[0,1.5],[4.8,1.46],[7.3,1.3],[9.1,.98],[10.2,.58],[10.8,.12]];
+function fusPR(SP){if(SP.fn===1&&SP.tf===1)return FPR0.map(p=>p.slice());
+ return FPR0.map(([z,r])=>{if(z<-6.2&&SP.fn!==1)r=1.38*Math.pow(r/1.38,1/SP.fn);else if(z>4.8&&SP.tf!==1)r=1.46*Math.pow(r/1.46,1/SP.tf);return[z,r]})}
 const specOf=TY=>Object.assign({},SPD,TY.spec||{});
 let CD0=.025,CDI=.045,TMK=.45;
 let ENGS=[],EW=[1,1],EA=[1,1],EHW=[1,1],ENBK=[1,1];
@@ -59,11 +63,18 @@ function aeroOf(TY,SP,engs){
  const sc0=TY.e,esz=TY.er||TY.e,esum=engs.reduce((t,e)=>t+(e.sc/esz)**2,0),tail=(SP.hs*SP.hc+SP.vs*SP.vc)/2;
  const th=engs.reduce((t,e)=>t+TY.t*(e.thr!=null?e.thr:(e.sc/sc0)**2),0);
  return{WA:W,AR,span:b,CDI:.045*(AR0/AR)*(wf/wf0)*(1+.15*Math.abs(SP.wsw)),
-  CD0:.025*(.4*SP.fd*SP.fl+.3*r+.12*tail+.18*esum/2)/Math.sqrt(r)*(1+.05*Math.abs(SP.hd))*(1+.1*Math.abs(SP.wsw)),
+  CD0:.025*(.4*SP.fd*SP.fl*SP.fk+.3*r+.12*tail+.18*esum/2)/Math.sqrt(r)*(1+.05*Math.abs(SP.hd))*(1+.1*Math.abs(SP.wsw)),
   TT:th/2,thrust:th,FB:TY.fb*esum/2,EM:TY.em*(.38*SP.fd*SP.fd*SP.fl+.3*r*Math.sqrt(SP.ws)+.07*tail+.25*esum/2)}}
 // 형상(스펙)에서 면적·항력·질량·추력을 계산한다. 기본 스펙이면 TY 값 그대로.
 function deriveAero(TY,SP){const a=aeroOf(TY,SP,ENGS);WA=a.WA;CDI=a.CDI;CD0=a.CD0;TT=a.TT;FB=a.FB;EM=a.EM}
 // 에디터/목록용: 빌드 없이 기종 통계를 계산
+// 비행 모델(06-controls-physics)과 같은 식으로 수평비행 최고속도 등을 계산
+function perfOf(TY){const SP=specOf(TY),a=aeroOf(TY,SP,engLayout(TY)),tk=TY.tmk||.45,m=a.EM+.5*TY.f+.8*TY.px[1]*95,G9=9.81;
+ const vmax=h=>{const rho=1.225*Math.exp(-h/8500),sa=340.3-.0045*Math.min(h,11000);let best=0;
+  for(let v=40;v<420;v+=1){const M=v/sa,q=.5*rho*v*v,CL=Math.min(2.3,m*G9/(q*a.WA)),CD=a.CD0+a.CDI*CL*CL+Math.pow(Math.max(0,M-.8)/.1,2)*.05,T=a.thrust*Math.pow(rho/1.225,.75)*(1-tk*Math.min(M,.85));
+   if(T>=q*a.WA*CD&&m*G9/(q*a.WA)<=2.3)best=v}return best};
+ const vs=(rho,cl)=>Math.sqrt(2*m*G9/(rho*a.WA*cl));
+ return{m,vmax0:vmax(0),vmax10:vmax(10000),vsFull:vs(1.225,2.3),vsClean:vs(1.225,1.7),LDmax:1/(2*Math.sqrt(a.CD0*a.CDI)),CD0:a.CD0,CDI:a.CDI,WA:a.WA,AR:a.AR,span:a.span,thrust:a.thrust,TW:a.thrust/(m*G9)}}
 function acStats(TY){const SP=specOf(TY),a=aeroOf(TY,SP,engLayout(TY));a.mtow=a.EM+TY.f;a.n=(TY.eng?TY.eng.length:2);a.LD=Math.sqrt(Math.PI*.8*a.AR/(4*a.CD0));return a}
 // ---- 커스텀 기체: 편집기 설정(c)에서 엔진 배치와 기종(ACT 항목)을 만든다 ----
 // c = {name, base, livery, spec:{...SPD 일부}, eng:{n:1..4, kind:'fan'|'prop', mount:'wing'|'fuse', sc, tm}}
@@ -198,7 +209,7 @@ function build(){
  const extruded=(pts,depth,material)=>{const sh=new THREE.Shape();sh.moveTo(pts[0][0],pts[0][1]);for(let i=1;i<pts.length;i++)sh.lineTo(pts[i][0],pts[i][1]);sh.closePath();const g=new THREE.ExtrudeGeometry(sh,{depth,bevelEnabled:true,bevelSegments:3,steps:1,bevelSize:.055,bevelThickness:.045,curveSegments:8});g.rotateX(Math.PI/2);g.computeVertexNormals();return mesh(g,material===W?Wf:material)};
  fus=new THREE.Group();
  // 압력동체: 앞은 뾰족하고 중앙은 넓으며 꼬리로 갈수록 가늘어지는 여객기 동체
- const body=lathe([[.035,-10.6],[.18,-10.25],[.48,-9.65],[.88,-8.8],[1.18,-7.7],[1.38,-6.2],[1.48,-3.8],[1.5,0],[1.46,4.8],[1.3,7.3],[.98,9.1],[.58,10.2],[.12,10.8]],holeCut(panelize(new THREE.MeshPhysicalMaterial(Object.assign({color:0xf3f5f7,metalness:.18,roughness:.28,clearcoat:1,clearcoatRoughness:.05},FMAT[SP.fm]||{},SP.fc!=null?{color:SP.fc}:{}))),'body'));fus.add(body);
+ const PRT=fusPR(SP),body=lathe(PRT.map(q=>[q[1],q[0]]),holeCut(panelize(new THREE.MeshPhysicalMaterial(Object.assign({color:0xf3f5f7,metalness:.18,roughness:.28,clearcoat:1,clearcoatRoughness:.05},FMAT[SP.fm]||{},SP.fc!=null?{color:SP.fc}:{}))),'body'));fus.add(body);
   // APU 배기구: 꼬리 끝 절단면의 타원형 배기관 + 그을음 + 내부 터빈, 상부 후방 APU 흡입구 도어
   {const ds=THREE.DoubleSide,tit=new THREE.MeshStandardMaterial({color:0x4a4f55,metalness:.9,roughness:.4,side:ds}),soot=new THREE.MeshStandardMaterial({color:0x2a2622,metalness:.2,roughness:.9,side:ds}),dark=new THREE.MeshBasicMaterial({color:0x050506,side:ds}),hot=new THREE.MeshStandardMaterial({color:0x6a5a48,metalness:.6,roughness:.5,side:ds});
    const pipe=mesh(new THREE.CylinderGeometry(.16,.2,.46,32,1,true).rotateX(Math.PI/2),tit,0,.02,10.66);fus.add(pipe);
@@ -211,7 +222,7 @@ function build(){
    const dr=mesh(new THREE.SphereGeometry(1,24,10),dark,0,1.045,8.75);dr.scale.set(.15,.02,.38);dr.rotation.x=.18;fus.add(dr);
    for(let i=-3;i<=3;i++){const sl=mesh(new THREE.BoxGeometry(.2,.008,.014),tit,0,1.062-Math.abs(i)*.001,8.75+i*.1);sl.rotation.x=.18;fus.add(sl)}}
  // 동체 반경 테이블/함수 (창문·도장·기어 도어에서 공용 — try 밖에 있어야 함)
- const PR=[[-10.6,.035],[-10.25,.18],[-9.65,.48],[-8.8,.88],[-7.7,1.18],[-6.2,1.38],[-3.8,1.48],[0,1.5],[4.8,1.46],[7.3,1.3],[9.1,.98],[10.2,.58],[10.8,.12]];
+ const PR=PRT;if(!window.acOn&&typeof ACPR!=='undefined'){ACPR.length=0;[0,5,6,7,8,9,10,11,12].forEach(i=>ACPR.push(PR[i].slice()))}
  const rad=z=>{let i=1;while(i<PR.length-1&&z>PR[i][0])i++;const a=PR[i-1],b=PR[i];return a[1]+(b[1]-a[1])*cl((z-a[0])/(b[0]-a[0]),0,1)};
  try{
  // 창문: 동체 곡면을 따라 붙는 형태

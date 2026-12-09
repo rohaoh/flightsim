@@ -669,6 +669,16 @@ $('mGoF').onclick=()=>acOpen(1);$('mGoP').onclick=()=>acOpen(0);
   $('acI').innerHTML=row('기종',t.n)+row('항공사',l.n)+row('좌석 (탑승객)',t.px[0]+'~'+t.px[1]+'명')+row('전장',(21.4*t.s*t.l*((t.spec&&t.spec.fl)||1)).toFixed(1)+' m')+row('날개폭',(18*t.s*((t.spec&&t.spec.ws)||1)).toFixed(1)+' m')+row('엔진',(t.eng?t.eng.length:2)+'발 '+(t.eng&&t.eng.some(e=>e.kind==='prop')?'터보프롭':'터보팬'))+row('엔진 출력 (1기)',(t.t/1000)+' kN')+row('연료 탑재',(t.f/1000)+' t')+row('운항 중량 (만재)',((t.em+t.f)/1000).toFixed(0)+' t')+row('연료 소모','표준 대비 ×'+(t.fb*(t.eng?t.eng.length:2)/2/6).toFixed(1))+row('등록번호',l.r)+(()=>{try{const a=acStats(t);return row('날개 면적',a.WA.toFixed(0)+' m²')+row('종횡비',a.AR.toFixed(1))+row('추정 양항비',a.LD.toFixed(1))}catch(e){return ''}})()};
 const fill=()=>{L.innerHTML='';ACT.forEach((t,i)=>{const a=t.al[0],b=document.createElement('button');b.innerHTML='<span><i class="sw" style="background:'+hx(ACL[a].a)+'"></i>'+t.n+'</span><small>'+t.px[0]+'~'+t.px[1]+'석 · '+(t.eng?t.eng.length:2)+'발</small>';b.onclick=()=>{K=i*2;draw()};L.appendChild(b)})};fill();
  window.acHook={K:()=>K,sel:k=>{K=k;draw()},fill:()=>{Object.keys(PMC).forEach(k=>{const t=ACT[k>>1];if(!t||t.cus)delete PMC[k]});fill();K=Math.min(K,ACT.length*2-1);draw()},refresh:k=>{delete PMC[k];if(K===k)draw()}};
+ // 풍동용: 현재 미리보기 모델을 직교 투영(side: 옆면, top: 위)한 실루엣 마스크(1=기체). 반환 s=격자/미터, hh/vh=가로/세로 길이(m)
+ acHook.sil=(view,W,H)=>{if(!cur)return null;const g=cur.g;g.updateMatrixWorld(true);const bb=new THREE.Box3(),tb=new THREE.Box3();
+  g.traverse(o=>{if(!o.isMesh||o.userData.bm||!o.geometry||!o.visible)return;o.geometry.boundingBox||o.geometry.computeBoundingBox();tb.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld);bb.union(tb)});
+  const c=bb.getCenter(new THREE.Vector3()),sz=bb.getSize(new THREE.Vector3()),top=view==='top',hh=sz.z,vh=top?sz.x:sz.y,hc=c.z,vc=top?c.x:c.y,s=Math.min(.6*W/hh,.72*H/vh),l=hc-.34*W/s,t=vc+H/(2*s);
+  const cam=new THREE.OrthographicCamera(l,l+W/s,t,t-H/s,.1,3000);if(top){cam.position.set(0,400,0);cam.up.set(1,0,0)}else cam.position.set(-400,0,0);cam.lookAt(0,0,0);cam.updateMatrixWorld(true);
+  const rt=new THREE.WebGLRenderTarget(W,H),ov=new THREE.MeshBasicMaterial({color:0x000000,side:THREE.DoubleSide}),hid=[],bg=PS.background,fv=floor.visible,buf=new Uint8Array(W*H*4),old=R.getRenderTarget();
+  PS.traverse(o=>{if((o.isSprite||o.isLine||o.isPoints||(o.isMesh&&o.userData.bm))&&o.visible){o.visible=false;hid.push(o)}});
+  floor.visible=false;PS.background=new THREE.Color(0xffffff);PS.overrideMaterial=ov;
+  try{R.setRenderTarget(rt);R.render(PS,cam);R.readRenderTargetPixels(rt,0,0,W,H,buf)}finally{R.setRenderTarget(old);PS.overrideMaterial=null;PS.background=bg;floor.visible=fv;hid.forEach(o=>o.visible=true);rt.dispose();ov.dispose()}
+  const mask=new Uint8Array(W*H);for(let k=0;k<W*H;k++)mask[k]=buf[k*4]<128?1:0;return{mask,s,hh,vh}};
  window.acOpen=f=>{FR=f;K=Math.min(ACI,ACT.length*2-1);$('acp').hidden=false;window.acOn=1;draw()};
  $('acBk').onclick=()=>$('acp').hidden=true;
  $('acGo').onclick=()=>{ACI=K;try{localStorage.setItem('sim_ac',ACI)}catch(e){}$('acp').hidden=true;loadStart(FR)}}$('rm').onclick=menuOpen;
