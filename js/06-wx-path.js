@@ -329,7 +329,9 @@ const _ringU=window.ringU;
 window.ringU=function(){_ringU();safe(arwRings);
  /* 활주로 위에서 이륙 링 위치(DEP.u)가 달라지면(정지 중 재계산, 굴러가기 시작, 위치 이동) 순항 링이 이륙 링 끝에 안 붙으므로 경로를 다시 만든다 */
  if(!st.air&&!st.dead&&!CFG.free&&FP.npl===NPL&&NPL.length){const u=depU();if(u!=null&&FP.bu!=null&&Math.abs(u-FP.bu)>25&&performance.now()-RPt>1200)safe(routeSet)}
- safe(pathLine)};
+ safe(pathLine);
+ /* 순항 링을 모두 지난 뒤(경로 끝)에는 기본 안내선이 꺼지므로, 접근 링을 따라 시단까지 선을 이어 그림 */
+ if(!RL.visible&&st.air&&!st.dead&&!CFG.free&&(CFG.ring>0||(ap&&ap.nav))&&RRn>=NPL.length){const p=P.position,a=RL.geometry.attributes.position.array;let k=0;a[k++]=p.x;a[k++]=p.y;a[k++]=p.z;k=aprLine(a,k);if(k>3){RL.visible=true;RL.geometry.setDrawRange(0,k/3);RL.geometry.attributes.position.needsUpdate=true}}};
 function arwRings(){const p=P.position,show=!CFG.free&&(CFG.ring>0||(ap&&ap.nav))&&!st.dead,gs0=Math.hypot(st.v.x,st.v.z);
  if(!st.air&&!st.landed){const rw=DEP.rw;if(rw&&rw.h!==undefined){const h=att().hd*D2R,sg=Math.sign(Math.sin(h)*rw.sh-Math.cos(h)*rw.ch)||1,dir=[rw.sh*sg,rw.ch*sg];
    if(DEPX.rw!==rw||!DEPX.dir||DEPX.dir[0]!==dir[0]){DEPX.rw=rw;DEPX.dir=dir;DEPX.lk=null}
@@ -341,11 +343,15 @@ function arwRings(){const p=P.position,show=!CFG.free&&(CFG.ring>0||(ap&&ap.nav)
  DEP.r.forEach((m,i)=>{const s=i*800,x=rw.x+d[0]*(DEPX.u+s),z=rw.z+d[1]*(DEPX.u+s);m.position.set(x,rw.el+HG+22+s*.07,z);m.lookAt(x+d[0]*10,m.position.y+.7,z+d[1]*10);
   const vis=show&&((x-p.x)*d[0]+(z-p.z)*d[1])>60;m.visible=vis;if(vis){const f=nx;nx=false;m.material.color.setHex(f?0xfacc15:0x38bdf8);m.material.opacity=f?.85:.35}})}
 // 안내선: 링 사이 직선 대신 평활화된 실제 경로(곡선)를 그림
+/* 착륙: 안내선을 접근 링(보이는 것만, 먼 것부터)과 활주로 시단까지 이어 붙임. 경로 끝(F) 뒤에도 선이 끊기지 않게 */
+const APW=new V3();
+function aprLine(a,k){const g=APR[st.tgt];if(!g)return k;let n=0;for(const m of g){if(!m.visible||k>=a.length-6)continue;m.getWorldPosition(APW);a[k++]=APW.x;a[k++]=APW.y;a[k++]=APW.z;n++}
+ if(n){const rw=RW[st.tgt];a[k++]=rw.x;a[k++]=rw.el+HG+4;a[k++]=rw.z+rw.len/2-300}return k}
 function pathLine(){const D=FP.path;if(!D||FP.npl!==NPL||!RL.visible)return;const a=RL.geometry.attributes.position.array,p=P.position;let k=0;a[k++]=p.x;a[k++]=p.y;a[k++]=p.z;
  /* 이륙 링이 남아 있으면 안내선이 그 링들을 차례로 지나 경로(순항 링)로 이어지게 */
  if(RRn<1)for(const r of DEP.r)if(r.visible&&k<a.length-3){a[k++]=r.position.x;a[k++]=r.position.y;a[k++]=r.position.z}
  const tr=st.air?track(p):null,s0=tr?tr.s:(D.sA||0),end=Math.min(D.L,(D.sF||D.L)+200),stp=Math.max(150,(end-s0)/400);
- for(let s=s0+stp;s<=end&&k<a.length-3;s+=stp){a[k++]=D.xAt(s);a[k++]=D.yAt(s);a[k++]=D.zAt(s)}RL.geometry.setDrawRange(0,k/3);RL.geometry.attributes.position.needsUpdate=true}
+ for(let s=s0+stp;s<=end&&k<a.length-3;s+=stp){a[k++]=D.xAt(s);a[k++]=D.yAt(s);a[k++]=D.zAt(s)}k=aprLine(a,k);RL.geometry.setDrawRange(0,k/3);RL.geometry.attributes.position.needsUpdate=true}
 // 조종 보조 표시: 다음 선회 경사·반경, 편류 보정
 const IC='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17c4 0 6-3 9-6s5-5 9-5"/><path d="M17 4l4 2-2 4"/><circle cx="3" cy="17" r="1.5" fill="currentColor"/></svg>';
 let fpLast='';

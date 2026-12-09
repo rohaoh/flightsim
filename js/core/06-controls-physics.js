@@ -418,8 +418,9 @@ function step(dt){
   if(q.h<70&&q.h>20&&Math.abs(eg)>50){ap.appr=0;ap.altT=p.y+300;ap.hdgT=0;ap.vs=0;goAround('불안정 접근 — 복행')}
   if(q.h<60&&q.h>15&&ax>q.rw.w*.45){ap.appr=0;ap.altT=p.y+300;ap.hdgT=0;ap.vs=0;goAround('ILS 이탈 — 복행')}}
  if(ap.on&&ap.vsOn&&!ap.appr&&((ap.vsSel>.3&&p.y>=ap.altT-15)||(ap.vsSel<-.3&&p.y<=ap.altT+15)))ap.vsOn=0;
- if(ap.on){const gam=Math.asin(cl(v.y/spd,-1,1)),vsT=apVs((ta&&ta.ex>0)?ta.vs:ap.appr?ap.vs:ap.vsOn?ap.vsSel:cl((ap.altT-p.y)*.1,ap.exp?-12:-7,ap.exp?14:9),!!(ta&&ta.ex>0)||!!ap.appr,dt,v.y),gt=Math.asin(cl(vsT/spd,-.3,.3));ap.i=cl(ap.i+(gt-gam)*.3*dt,-.3,.3);tg.p=cl(2*(gt-gam)+ap.i,-1,1);
-  const he=(((ta&&ta.h!=null?ta.h:ap.hdgT+(window.FlightPath?FlightPath.wcaAppr():0))-at.hd+540)%360)-180,bt=cl(he*.8+(ta&&ta.h!=null||!window.FlightPath?0:FlightPath.ff()),-25,25);tg.r=cl((bt-at.bk*57.3)*.06,-1,1);
+ if(ap.on){const gam=Math.asin(cl(v.y/spd,-1,1)),vsT=apVs((ta&&ta.ex>0)?ta.vs:ap.appr?ap.vs:ap.vsOn?ap.vsSel:cl((ap.altT-p.y)*.1,ap.exp?-12:-7,ap.exp?14:9),!!(ta&&ta.ex>0)||!!ap.appr,dt,v.y),gt=Math.asin(cl(vsT/spd,-.3,.3));ap.i=cl(ap.i+(gt-gam)*.3*dt,-.3,.3);tg.p=cl(2*(gt-gam)+ap.i+.8*(1/Math.max(.5,Math.cos(at.bk))-1),-1,1);/* 선회 중 양력 손실 보상(경사 25도 약 +.08) */
+  {const nw=performance.now(),dh=ap.hp==null||nw-ap.hpt>300?0:((at.hd-ap.hp+540)%360)-180;ap.hr=(ap.hr||0)+((dh/Math.max(dt,.001))-(ap.hr||0))*Math.min(1,dt*3);ap.hp=at.hd;ap.hpt=nw}/* 방향 변화율(도/초, 완화) — 목표 방향 직전 경사를 미리 줄임 */
+  const he=(((ta&&ta.h!=null?ta.h:ap.hdgT+(window.FlightPath?FlightPath.wcaAppr():0))-at.hd+540)%360)-180,ffb=(ta&&ta.h!=null||!window.FlightPath?0:FlightPath.ff()),bt=cl(he*.8+ffb-(ffb?0:2.5*ap.hr),-(ffb?25:28),ffb?25:28);tg.r=cl((bt-at.bk*57.3)*.06,-1,1);
   if(st.ps===null)st.ps=spd;const ac=(spd-st.ps)/Math.max(dt,.001);st.ps=spd;st.sa+=(ac-st.sa)*Math.min(1,dt*2);if(!ap.noAt)st.thr+=(cl(.2+.05*(ap.spdT-st.ias)-.25*st.sa+(ap.appr?0:vsT*.012),0,1)-st.thr)*dt;if(ap.appr&&agl<8)st.thr=Math.max(0,st.thr-dt);if(ta&&ta.ex>0)st.thr+=(1-st.thr)*Math.min(1,dt*2)}
  else if(!st.ej){tg=I;if(K.KeyR||K.ShiftLeft||K.ShiftRight)st.thr=Math.min(1,st.thr+dt*.35);if(K.KeyF||K.ControlLeft||K.ControlRight)st.thr=Math.max(0,st.thr-dt*.35)}
  if(st.roll){const q=ils(),hd=((at.hd+180)%360)-180;tg.y=cl((cl(-q.x*.5,-6,6)-hd)*.12-v.x*.01,-1,1);if(spd<30){st.rev=0;st.thr=0}if(spd<2||I.y||st.air)st.roll=0}
