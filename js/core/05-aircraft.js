@@ -463,7 +463,7 @@ function build(){
  mdl.add(tailG);
  // 접이식 메인 랜딩기어와 노즈기어
  gearG=new THREE.Group();gearG.userData={rg:[],wh:[],rate:0,spin:0};
- if(SP.gx!==2.45){const bm=new THREE.MeshStandardMaterial({color:0xf0f2f4,roughness:.35,metalness:.2});for(const sd of[-1,1]){const b=new THREE.Mesh(new THREE.SphereGeometry(1,24,14),bm);b.position.set(sd*SP.gx*.82,-.72*SP.fd,1.55);b.scale.set(.52,.52,1.9);mdl.add(b)}}
+ if(SP.gx!==2.45){const bm=new THREE.MeshStandardMaterial({color:0xf0f2f4,roughness:.35,metalness:.2});for(const sd of[-1,1]){const b=new THREE.Mesh(new THREE.SphereGeometry(1,24,14),bm);b.position.set(sd*SP.gx*.8,-.58*SP.fd,1.55);b.scale.set(.46,.42,2.0);mdl.add(b)}}
  {const mk=(c,m,r)=>new THREE.MeshStandardMaterial({color:c,metalness:m,roughness:r}),strutM=mk(0xd5d9dd,.55,.35),steel=mk(0x3a4046,.8,.4),hoseM=mk(0x0c0d0e,0,.6),rimM=mk(0xaab0b6,.9,.28),swM=mk(0x101010,0,.98),
   tyM=(()=>{const c=document.createElement('canvas');c.width=16;c.height=64;const g=c.getContext('2d');g.fillStyle='#c8c8c8';g.fillRect(0,0,16,64);g.fillStyle='#303030';for(const y of[10,22,34,46])g.fillRect(0,y,16,4);g.fillStyle='#eee';g.fillRect(0,0,16,3);g.fillRect(0,61,16,3);const t=new THREE.CanvasTexture(c);t.anisotropy=MAXA;return new THREE.MeshStandardMaterial({color:0x161616,roughness:.96,bumpMap:t,bumpScale:2.5})})(),
   rod=(a,b,r,m)=>{const A=new V3(a[0],a[1],a[2]),B=new V3(b[0],b[1],b[2]),d=B.clone().sub(A),l=d.length(),o=mesh(new THREE.CylinderGeometry(r,r,l,10),m);o.position.copy(A).addScaledVector(d,.5);o.quaternion.setFromUnitVectors(new V3(0,1,0),d.normalize());return o},
