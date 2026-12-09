@@ -9,10 +9,10 @@ const nDef=()=>{const i=ACT.findIndex(t=>t.cus);return i<0?ACT.length:i};
 const FMN=['도장 (기본)','복합재 (무광)','연마 알루미늄','광택 도장','티타늄'];
 const FCOL=[['기본(흰색)',null],['아이보리',0xf1ead6],['은색',0xcfd5db],['연청색',0xc9dcee],['연회색',0xb8bec4],['진회색',0x6b737b],['빨강',0xc0392b],['파랑',0x1f5fa8],['초록',0x2e8b57],['노랑',0xe8b923]];
 const style=document.createElement('style');style.textContent=`#aed{flex:0 0 330px;display:none;flex-direction:column;gap:6px;overflow:auto;font-size:12px;padding-right:4px}
-#acp.ed #aed{display:flex}#acp.ed #acL{display:none}#acp.ed #acI,#acp.ed #acB{display:none}#acp.ed #acR{flex:1;min-width:0;overflow:hidden}#acp.ed #acV{flex:1;min-height:0;display:flex;flex-direction:column}#acp.ed #acC{flex:1;height:auto;min-height:220px}
+#acp.ed #aed{display:flex}#aed{flex-basis:360px}#acp.ed #acL{display:none}#acp.ed #acI,#acp.ed #acB{display:none}#acp.ed #acR{flex:1;min-width:0;overflow:hidden}#acp.ed #acV{flex:1;min-height:0;display:flex;flex-direction:column}#acp.ed #acC{flex:1;height:auto;min-height:220px}
 #aed h4{margin:8px 0 2px;font-size:13px;color:#8fd3ff;border-bottom:1px solid #ffffff22;padding-bottom:2px}
-#aed label{display:flex;align-items:center;gap:6px;justify-content:space-between}
-#aed label span{flex:0 0 96px;color:#cfe6f5}
+#aed label{display:flex;flex-direction:row;align-items:center;gap:8px;justify-content:space-between;text-align:left;margin:0}#aed input[type=checkbox]{width:20px;height:20px;margin:0}#menu #aed select,#aed select{font-size:13px;padding:5px 6px;border-radius:6px}#acp.ed{background:#050c16}
+#aed label span{flex:0 0 104px;color:#cfe6f5;font-size:12px}
 #aed input[type=range]{flex:1;min-width:0}#aed output{flex:0 0 44px;text-align:right;color:#8fd3ff}
 #aed select,#aed input[type=text]{flex:1;min-width:0;background:#0b1a2a;color:#fff;border:1px solid var(--ln);border-radius:6px;padding:4px}
 #aed .st{display:grid;grid-template-columns:1fr 1fr;gap:4px}#aed .st div{background:#0b1a2a;border:1px solid var(--ln);border-radius:6px;padding:4px 7px}
