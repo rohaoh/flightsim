@@ -27,6 +27,9 @@ const pools=SPOTS.map(l=>{
  // 실제 조명은 조명 계산에서 영구 제외(레이어 31, 조명 정리 모듈도 건너뜀)
  l.userData.lpad=1;l.layers.disableAll();l.layers.enable(31);
  return {l,o,m}});
+// 조명 정리(99d)가 이 모듈보다 먼저 목록을 만들었으면(로딩 중 첫 렌더가 먼저 돈 경우) 투광등이 목록에 남아 레이어 0 을 다시 켠다 →
+// 실시간 스포트가 켜진 채 웅덩이도 그려지고, 나중에 목록을 다시 만들 때 스포트 개수가 바뀌어 셰이더 약 230개가 재컴파일됐다(측정). 목록에서 빼 둔다.
+try{if(window.PERF_LIGHT&&PERF_LIGHT.list)PERF_LIGHT.list=PERF_LIGHT.list.filter(l=>!l.userData.lpad)}catch(e){}
 const D=new THREE.Vector3(),T=new THREE.Vector3();
 function upd(){const fg=S.fog;let ft=0,fa=0,fb=1;if(fg){if(fg.isFogExp2){ft=2;fa=fg.density}else{ft=1;fa=fg.near;fb=fg.far}}
  for(const p of pools){const l=p.l,u=p.m.uniforms;if(!(l.intensity>0)){p.o.visible=false;continue}

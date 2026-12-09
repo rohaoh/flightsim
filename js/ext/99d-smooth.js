@@ -58,13 +58,13 @@ function list(){LST=[];S.traverse(o=>{if(!o.isMesh||o.isInstancedMesh||o.childre
 let LG=null,NL=null;function* walk(root){const st=[root];while(st.length){const o=st.pop();yield o;const c=o.children;for(let i=0;i<c.length;i++)st.push(c[i])}}
 // 목록 갱신은 한 번에 다 하지 않고 프레임마다 1500개씩 나눠서(멈칫 방지)
 function listStep(){if(!LG){LG=walk(S);NL=[]}for(let k=0;k<1500;k++){const r=LG.next();if(r.done){LST=NL;LG=null;return}const o=r.value;if(!o.isMesh||o.isInstancedMesh||o.children.length||o===oc||!o.geometry)continue;const g=o.geometry;if(!g.attributes||!g.attributes.position)continue;if(!g.boundingSphere)g.computeBoundingSphere();if(g.boundingSphere&&g.boundingSphere.radius<60)NL.push(o)}}
-function tiny(r,cam){HID.length=0;if(!LST.length)list();else if(LG||++lf%180===0)listStep();
+function tiny(r,cam){const PB_=window.PERF_BATCH;HID.length=0;if(!LST.length)list();else if(LG||++lf%180===0)listStep();
  r.getDrawingBufferSize(SZ);const MOBQ=matchMedia('(pointer:coarse)').matches,h=SZ.y*(MOBQ?.33:.5),foc=h/(2*Math.tan((cam.fov||60)*Math.PI/360)),cx=cam.matrixWorld.elements[12],cy=cam.matrixWorld.elements[13],cz=cam.matrixWorld.elements[14];
  const TH=window.WATER&&WATER.fast?2.5:1; // 고속 비행 중에는 반사에서 2.5픽셀 미만 물체까지 생략(평소 1픽셀)
  for(let i=0;i<LST.length;i++){const o=LST[i];if(!o.visible)continue;const bs=o.geometry.boundingSphere;if(!bs)continue;const e=o.matrixWorld.elements;
   const sc=Math.sqrt(Math.max(e[0]*e[0]+e[1]*e[1]+e[2]*e[2],e[4]*e[4]+e[5]*e[5]+e[6]*e[6],e[8]*e[8]+e[9]*e[9]+e[10]*e[10]));
   WP.copy(bs.center).applyMatrix4(o.matrixWorld);const dx=WP.x-cx,dy=WP.y+cy,dz=WP.z-cz,d=Math.sqrt(dx*dx+dy*dy+dz*dz);
-  if(d>1&&bs.radius*sc*2*foc/d<TH){o.visible=false;HID.push(o)}}
+  if(d>1&&bs.radius*sc*2*foc/d<TH){if(PB_&&PB_.mem.get(o))continue;/* 정적 배칭에 합쳐진 원본은 visible 을 건드리면 배치가 매 프레임 풀린다 */o.visible=false;HID.push(o)}}
  // 인스턴스 묶음(건물·나무): 보이는 칸 중 가장 가까운 칸에서도 가장 큰 인스턴스가 1픽셀 미만이면 반사에서만 숨김
  const IL=window.PERF_INST&&PERF_INST.list;if(IL)for(const it of IL){const o=it.o;if(!o.visible||!o.count||!it.rmax)continue;let dm=1e12;
   for(let i=0;i<it.cl.length;i++){if(!it.vis[i])continue;const b=it.cl[i].b,dx=Math.max(b.min.x-cx,0,cx-b.max.x),dy=Math.max(b.min.y+cy,0,-cy-b.max.y),dz=Math.max(b.min.z-cz,0,cz-b.max.z),d=Math.sqrt(dx*dx+dy*dy+dz*dz);if(d<dm)dm=d}
@@ -302,7 +302,7 @@ LT.tick=function(cam){if(!LT.list.length)collect();else if(CG||(++fr%120)===0)cs
  // 셰이더 조합은 딱 두 개만 씀: LOW(점4/스포트0, 보통 비행) · HIGH(지금까지 켜진 조명 최대 개수, 공항 조명이 보일 때).
  // 두 조합 모두 항상 컴파일해 둠(새 셰이더가 생기면 그 순간 다른 조합도 같이 컴파일) → 전환은 즉시, 비행 중 긴 멈춤 없음.
  let lp=0,ls=0;for(const x of P0)if(x.l.intensity>0)lp++;for(const x of S0)if(x.l.intensity>0)ls++;
- LT.fp=Math.max(LT.fp||0,lp,LOW[0]);LT.fs=Math.max(LT.fs||0,ls);cur={P0,S0};
+ LT.fp=Math.max(LT.fp||0,bucket(lp,[4,7]));LT.fs=Math.max(LT.fs||0,bucket(ls,[0,3]));/* 단계로 올림: 항법등·착륙등이 하나씩 켜질 때마다 새 조합이 생기던 것을 4/7, 0/3 으로 묶음(89-viewwarm 이 미리 컴파일) */cur={P0,S0};
  const now=performance.now(),fitsLow=np<=LOW[0]&&ns<=LOW[1];if(!fitsLow)LT.hiT=now;
  const useLow=/[?&]lightlow/.test(location.search)&&fitsLow&&now-(LT.hiT||0)>4000;
  const bp=useLow?LOW[0]:LT.fp,bs=useLow?LOW[1]:LT.fs;
@@ -318,7 +318,7 @@ async function warm(bp,bs){if(!cur)return;const k=bp+'/'+bs;const saveL=LT.list.
  try{applyCounts(cur.P0.map(x=>({l:x.l,n:false})),cur.S0.map(x=>({l:x.l,n:false})),bp,bs);pr=R.compileAsync(S,C)}catch(e){console.warn('[precompile]',e)}
  finally{LT.list.forEach((l,i)=>{l.layers.mask=saveL[i]});[...PAD.p,...PAD.s].forEach((l,i)=>{if(i<saveP.length)l.layers.mask=saveP[i];else{l.layers.disableAll();l.layers.enable(31)}})}
  if(pr)try{await pr}catch(e){}LT.done.add(k)}
-warmFn=warm;
+warmFn=warm;LT.warm=warm;LT.collect=collect;
 if(/[?&]noprecompile/.test(location.search))return;
 LT.warmAll=async function(force){const todo=[];for(const p of BP.slice(0,2))for(const q of BS.slice(0,3)){const k=p+'/'+q;if(!ready(k))todo.push([p,q])}
  for(const[p,q]of todo){if(!force&&inFlight())return false;await warm(p,q);await wait(50)}return true};
