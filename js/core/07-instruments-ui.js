@@ -81,9 +81,9 @@ if(window.spotUpd)spotUpd();if(window.APLM){const k=.1+.9*Math.max(.5,Math.min(1
  document.body.classList.toggle('cmk',cm==1&&!st.dead);document.body.classList.toggle('vbx',!!VB&&!(cm==1&&!st.dead));
  const a=att(),spd=st.v.length(),kt=st.ias*1.944,alt=P.position.y*3.281,vs=st.v.y*196.85,mg='#ff6bd6',tx='#d8ecf7',lb='#7fa8bf',gh=Math.max(0,terrain(P.position.x,P.position.z)),H=st.gd>.8?HG:HB,agl=Math.max(0,P.position.y-gh-H);
  if(pfdNeed())drawPFD(a,kt,alt,vs,agl,spd);
- {const bs=$('bSpd');bs.textContent=Math.round(kt);bs.style.color=st.stall||kt>300?'#ff4538':'#3ddc84';$('bAlt').textContent=Math.round(alt/10)*10;const bv=$('bVs');bv.textContent=(vs>0?'+':'')+Math.round(vs/50)*50;bv.style.color=vs<-1800?'#ff4538':'#3ddc84';$('bHdg').textContent=String(Math.round(a.hd)%360).padStart(3,'0');const bf=$('bFu');bf.textContent=st.fsys?(st.fuel/1000).toFixed(1):'∞';bf.style.color=st.fsys&&st.fuel<1800?'#ffb020':'#3ddc84'}
+ {const bs=$('bSpd');bs.textContent=Math.round(kt);bs.style.color=st.stall||kt>(window.VMO?VMO.kt:340)?'#ff4538':'#3ddc84';$('bAlt').textContent=Math.round(alt/10)*10;const bv=$('bVs');bv.textContent=(vs>0?'+':'')+Math.round(vs/50)*50;bv.style.color=vs<-1800?'#ff4538':'#3ddc84';$('bHdg').textContent=String(Math.round(a.hd)%360).padStart(3,'0');const bf=$('bFu');bf.textContent=st.fsys?(st.fuel/1000).toFixed(1):'∞';bf.style.color=st.fsys&&st.fuel<1800?'#ffb020':'#3ddc84'}
  const W=[];for(let i=0;i<2;i++){if(st.fire[i]>0)W.push('엔진'+(i+1)+' 화재');else if(st.edead[i]&&ew(i))W.push('엔진'+(i+1)+' 파손');else if(st.cut[i]&&ew(i)&&st.air)W.push('엔진'+(i+1)+' 정지')}
- if(!st.tail)W.push('꼬리 파괴');if(!st.wing[0])W.push('좌익 파괴');if(!st.wing[1])W.push('우익 파괴');if(st.stall)W.push('실속');if(kt>300)W.push('과속');if(st.flap&&kt>[0,230,200,180][st.flap])W.push('플랩 과속');
+ if(!st.tail)W.push('꼬리 파괴');if(!st.wing[0])W.push('좌익 파괴');if(!st.wing[1])W.push('우익 파괴');if(st.stall)W.push('실속');if(kt>(window.VMO?VMO.kt:340))W.push('과속');if(st.flap&&kt>[0,230,200,180][st.flap])W.push('플랩 과속');
  if(st.fsys&&st.fuel<1800&&st.fuel>0)W.push('연료 부족');let crit=0;
  if(st.air&&!st.dead){const p=P.position,v=st.v,sink=-v.y,landing=st.gt&&sink<7;let hit=st.hitC===undefined?99:st.hitC;
    // 전방 지형 예측(지형 8번 조회)은 4프레임에 한 번만 계산 — 경보는 약 1초 단위로 유지돼 체감 차이 없음
@@ -98,7 +98,7 @@ if(window.spotUpd)spotUpd();if(window.APLM){const k=.1+.9*Math.max(.5,Math.min(1
  $('al').textContent=alT;$('al').classList.toggle('ack',ackd);
  if(!st.dead){const ft=agl*3.281;if(st.air&&st.v.y<-.5)for(const a of[1000,500,100,50,40,30,20,10])if(ft<=a&&ft>a*.85)say(String(a),15000,1);
   if(st.stall)say('Stall, stall',2500,2);else if(W[0]=='PULL UP')say('Pull up',2500,2);else if(W[0]&&W[0].startsWith('TERRAIN')&&!ap.appr)say('Terrain',4000,2);
-  else if(st.air&&agl<1000*.3048&&agl>15&&-st.v.y>5+agl*.02&&!ap.appr)say('Sink rate',5000,1);else if(st.air&&Math.abs(a.bk)>.66&&agl<300)say('Bank angle',5000,1);else if(kt>300)say('Overspeed',5000,1);
+  else if(st.air&&agl<1000*.3048&&agl>15&&-st.v.y>5+agl*.02&&!ap.appr)say('Sink rate',5000,1);else if(st.air&&Math.abs(a.bk)>.66&&agl<300)say('Bank angle',5000,1);else if(kt>(window.VMO?VMO.kt:340))say('Overspeed',5000,1);
   if(W.includes('기어 내려'))say('Too low, gear');if(!st.air&&st.thr>.5&&kt>143&&kt<155)say('Rotate',20000);
   const q=ils();if(st.air&&q.d>0&&q.d<10000){const dm=(x,y)=>{px.fillStyle='#ff6bd6';px.fillRect(x-4,y-4,8,8)};dm(220-cl(q.x/150,-1,1)*70,152);dm(64,87+cl((q.h-q.gs)/60,-1,1)*60);if(ap.appr)TX('APPR',220,30,12,'#3ddc84','center')}}
  snd.eng(st.thr,((st.cut[0]||!ew(0)?0:.5)+(st.cut[1]||!ew(1)?0:.5)),kt,st.dead)}
