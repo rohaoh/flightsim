@@ -14,7 +14,7 @@ window.step=step=function(dt){
   U.set(0,1,0).applyQuaternion(q);
   const nz=window.PHYS&&isFinite(PHYS.nz)?Math.max(0,Math.min(2,PHYS.nz)):1;
   // (지면효과 양력 보정은 플레어에서 기체가 떠오른다는 보고로 제거 — 74-landassist 가 접지 직전 상승을 눌러 준다)
-  const d=(st.cut[0]||!st.wing[0]?0:st.n1[0])-(st.cut[1]||!st.wing[1]?0:st.n1[1]);
+  const d=(st.cut[0]||!ew(0)?0:st.n1[0])-(st.cut[1]||!ew(1)?0:st.n1[1]);
   if(Math.abs(d)>.05&&agl>4){const f=Math.min(1,(st.ias||0)/60);E.set(0,-d*.12*f*dt,-d*.06*f*dt);Q.setFromEuler(E);q.multiply(Q).normalize()}
  }else if(window.WX&&WX.vec&&st.roll!==undefined){
   const sp=Math.hypot(v.x,v.z);if(sp>15){

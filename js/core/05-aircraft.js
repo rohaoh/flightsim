@@ -7,6 +7,19 @@ ACT=[{n:'SK-200 표준형',s:1.8,l:1,e:1,t:120000,em:48000,w:125,vr:60,fb:6,f:19
 {n:'RJ-100 소형',s:1.45,l:.92,e:.9,t:70000,em:30000,w:80,vr:56,fb:4,f:11000,px:[60,100],al:[2,0]},
 {n:'SK-300 대형',s:2.15,l:1.1,e:1.15,t:190000,em:72000,w:195,vr:64,fb:9,f:30000,px:[200,280],al:[3,2]}];
 let ACI=0;try{ACI=Math.max(0,Math.min(5,+localStorage.getItem('sim_ac')||0))|0}catch(e){}
+/* ===== 엔진 배치 · 뱅크 =====
+ 엔진은 ENGS 목록(위치·크기·종류·장착 위치)으로 만든다. 조종석·계기는 엔진 1/2 두 채널(뱅크)로 동작한다:
+ 뱅크 0 = 왼쪽, 뱅크 1 = 오른쪽, 가운데(|x|<.6) 엔진은 양쪽에 절반씩, 엔진이 1개면 뱅크 0 전부.
+ EW[b] = 뱅크 b 의 추력 가중치(대칭 배치면 [1,1]) · EA[b] = 팔 길이(요 모멘트) · EHW[b] = 뱅크가 날개에 달려 있는가 */
+let ENGS=[],EW=[1,1],EA=[1,1],EHW=[1,1];
+const ew=i=>EW[i]>0&&(!EHW[i]||st.wing[i])?1:0; // 뱅크 i 의 엔진이 (날개 포함) 살아 있는가
+function engLayout(TY){let a=TY.eng;const sc=TY.e,y0=-1.12+1.215*(1-sc);
+ if(!a)a=[-1,1].map(sd=>({x:sd*4.35,y:y0,z:-.7,sc}));
+ const n=a.length;a=a.map(e=>Object.assign({kind:'fan',mount:'wing',sc:1,k:1/n},e));const ks=a.reduce((t,e)=>t+e.k,0);a.forEach(e=>{e.k/=ks;e.dead=0;e.bw=n===1?[1,0]:e.x<-.6?[1,0]:e.x>.6?[0,1]:[.5,.5];e.bank=e.bw[0]>=e.bw[1]?0:1});return a}
+function engRecalc(){EW=[0,0];EA=[0,0];EHW=[0,0];const n=ENGS.length,ar=[0,0];
+ for(const e of ENGS){if(e.dead)continue;const w=e.bw;for(let b=0;b<2;b++)if(w[b]>0){EW[b]+=2*e.k*w[b];ar[b]+=2*e.k*w[b]*Math.abs(e.x)/4.35;if(e.mount==='wing')EHW[b]=1}}
+ EA=[0,1].map(b=>EW[b]>0?ar[b]/EW[b]:0)}
+function engBanks(){engRecalc()}
 let LTS=null,LS={auto:1,nav:0,bcn:0,stb:0,lnd:0,txi:0,tof:0,logo:0};let FMAX=19000,FB=6,TT=120000,EM=48000,PXL=110,PXH=176;const APD=RW.map((r,i)=>{const big=CITY.some(c=>Math.hypot(c[0]-r.x,c[1]-r.z)<3500)?1:0;return big?{big,fuel:[.74,.7,.72,.71,.73][i],fee:[1200,1100,1150,1150,1180][i],fm:[1.4,1.3,1.35,1.35,1.38][i]}:{big,fuel:[.6,.58,.6,.56,.64][i],fee:[400,380,400,350,450][i],fm:[.8,.78,.8,.75,.85][i]}}),apD=i=>APD[i]||APD[2],FMK=[1,1,1,1,1],fuelP=i=>apD(i).fuel*(FMK[i]||1),apIx=(x,z)=>{let b=0,m=1e12;RW.forEach((r,i)=>{const d=Math.hypot(r.x-x,r.z-z);if(d<m){m=d;b=i}});return b},CFG={dep:0,dst:1,free:0,ring:2,st:'gate',gate:0,dgate:0};let FS=1,TOT=[0,0],MONEY=0,LED={fuel:0,fee:0,gate:0,svc:0},NEG=0;
 
 /* ===== 항공기 조명 시스템 ===== */
@@ -27,7 +40,7 @@ function buildLights(lg){const L=LTS,lens=(par,x,y,z,k)=>{const m=new THREE.Mesh
  }}
 const LOFF={nav:0,bcn:0,stb:0,lnd:0,txi:0,tof:0,logo:0};
 function ltEff(){if(!elec())return LOFF;return ltEff0()}
-function ltEff0(){if(!LS.auto)return LS;const p=P.position,alt=p.y*3.281,spd=st.ias*1.944,eng=[0,1].some(i=>!st.cut[i]&&st.wing[i]&&!st.edead[i]),gdn=st.gd>.5,rw=!st.air&&rwAt(p.x,p.z,2),low=alt<10000,lnd=!st.dead&&(st.air?low&&gdn:rw&&eng);
+function ltEff0(){if(!LS.auto)return LS;const p=P.position,alt=p.y*3.281,spd=st.ias*1.944,eng=[0,1].some(i=>!st.cut[i]&&ew(i)&&!st.edead[i]),gdn=st.gd>.5,rw=!st.air&&rwAt(p.x,p.z,2),low=alt<10000,lnd=!st.dead&&(st.air?low&&gdn:rw&&eng);
  if(st.dead)return{nav:0,bcn:0,stb:0,lnd:0,txi:0,tof:0,logo:0};
  // 실제 운용 절차: 비콘=엔진 가동, 항법등=전원, 스트로브=활주로 진입~비행, 택싱등=지상 이동 중(정지·활주로 제외), 착륙등=이륙 대기/이륙/착륙(10,000ft 미만 기어 다운)
  const mv=!st.air&&spd>2&&spd<45,tx=mv&&eng&&!rw;
@@ -274,9 +287,12 @@ function build(){
   {const pl=new THREE.PointLight(side<0?0xff3030:0x22dd88,0,22,2);pl.position.set(8.86,-.06,1.5);w.add(pl);LTS.pl.push({o:pl,k:'nav',i:70})}
   {const pl=new THREE.PointLight(0xffffff,0,20,2);pl.position.set(8.85,-.06,2.46);w.add(pl);LTS.pl.push({o:pl,k:'stb',i:420})}
   mdl.add(w);wingG.push(w);wingBend(w);
+ }
+ // ===== 엔진: 배치(ENGS)대로 종류별로 만든다 =====
+ ENGS=engLayout(TY);
+ const mkFan=(es)=>{
   // 터보팬 엔진 나셀: 둥근 흡입구, 팬 블레이드, 배기 노즐
-  const e=new THREE.Group();e.position.set(side*4.35,-1.12+1.215*(1-TY.e),.15);e.scale.setScalar(TY.e);
-  e.position.z=-.7;
+  const e=new THREE.Group();e.position.set(es.x,es.y,es.z);e.scale.setScalar(es.sc);
   const npaint=(c,o)=>new THREE.MeshPhysicalMaterial(Object.assign({color:c,metalness:.3,roughness:.3,clearcoat:1,clearcoatRoughness:.08,side:THREE.DoubleSide},o||{}));
   const nWh=npaint(0xf4f6f8),nNv=npaint(LV.a),nOr=npaint(LV.o),nGy=npaint(0x2b3138,{metalness:.7,roughness:.35});
   const SK=sootTex(),sootM=nGy.clone();sootM.map=SK.alb;sootM.color.set(0xffffff);sootM.roughness=.62;sootM.metalness=.45;
@@ -301,12 +317,40 @@ function build(){
   e.add(mesh(new THREE.RingGeometry(.38,.57,40),D,0,0,1.39));
   e.add(mesh(new THREE.CylinderGeometry(.28,.41,.65,32,1,true).rotateX(Math.PI/2),nGy,0,0,1.68));
   e.add(mesh(new THREE.ConeGeometry(.2,.7,24).rotateX(Math.PI/2),nGy,0,0,2.05));
-  e.add(mesh(new THREE.BoxGeometry(.14,.55,1.9),nWh,0,.94,.55));
-  e.add(mesh(new THREE.BoxGeometry(.15,.08,1.9),nNv,0,.68,.55));
+  if(es.mount==='fuse'){const len=es.pl||1.3,sg=-Math.sign(es.x)||1;e.add(mesh(new THREE.BoxGeometry(len,.3,1.7),nWh,sg*(.55+len/2),.02,.5))}
+  else if(es.mount==='tail'){const h=es.pl||1.2;e.add(mesh(new THREE.BoxGeometry(.16,h,1.7),nWh,0,-(.5+h/2),.5))}
+  else{e.add(mesh(new THREE.BoxGeometry(.14,.55,1.9),nWh,0,.94,.55));
+  e.add(mesh(new THREE.BoxGeometry(.15,.08,1.9),nNv,0,.68,.55))}
   const fm=(()=>{const gx=document.createElement('canvas');gx.width=4;gx.height=64;const gg=gx.getContext('2d'),gr=gg.createLinearGradient(0,0,0,64);gr.addColorStop(0,'#000');gr.addColorStop(.4,'#555');gr.addColorStop(1,'#fff');gg.fillStyle=gr;gg.fillRect(0,0,4,64);const at=new THREE.CanvasTexture(gx),gp=new THREE.Group();gp.position.z=2.3;[[.3,2.6,0xff6a18,.5],[.21,1.9,0xffb04a,.7],[.11,1.1,0xd8ecff,.95]].forEach(([r,l,c,o])=>{const m=new THREE.Mesh(new THREE.ConeGeometry(r,l,18,1,true).rotateX(Math.PI/2),new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:o,alphaMap:at,blending:THREE.AdditiveBlending,depthWrite:false,toneMapped:false,side:THREE.DoubleSide}));m.position.z=l/2;gp.add(m)});return gp})();fm.visible=false;e.add(fm);
   const blur=new THREE.Mesh(new THREE.CircleGeometry(.6,48),new THREE.MeshBasicMaterial({map:SK.bl,transparent:true,opacity:0,depthWrite:false,side:THREE.DoubleSide}));blur.position.z=-1.5;blur.visible=false;e.add(blur);
-  mdl.add(e);engO.push({g:e,fan,fm:fanM,blur,flame:fm,by:e.position.y,bx:Math.abs(e.position.x)});
- }
+  mdl.add(e);engO.push({g:e,fan,fm:fanM,blur,flame:fm,by:es.mount==='wing'?e.position.y:undefined,bx:Math.abs(e.position.x),es,bank:es.bank,dead:0});
+ };
+ // 터보프롭: 가늘고 긴 엔진실 + 4~6엽 프로펠러(회전 속도에 따라 블레이드가 원판으로 흐려짐)
+ const mkProp=(es)=>{const e=new THREE.Group();e.position.set(es.x,es.y,es.z);e.scale.setScalar(es.sc);
+  const pm=(c,o)=>new THREE.MeshPhysicalMaterial(Object.assign({color:c,metalness:.3,roughness:.32,clearcoat:.8,clearcoatRoughness:.1,side:THREE.DoubleSide},o||{}));
+  const wh=pm(0xf4f6f8),nv=pm(LV.a),or=pm(LV.o),gy=pm(0x2b3138,{metalness:.7,roughness:.35});
+  e.add(lathe([[.14,-2.05],[.4,-1.9],[.55,-1.45],[.62,-.7],[.62,.7],[.52,1.9],[.3,3.0],[.07,3.55]],wh));
+  e.add(mesh(new THREE.CylinderGeometry(.635,.635,.34,40,1,true).rotateX(Math.PI/2),nv,0,0,-.95));
+  e.add(mesh(new THREE.CylinderGeometry(.64,.64,.07,40,1,true).rotateX(Math.PI/2),or,0,0,-.66));
+  // 흡입구(스피너 아래)와 배기 스택
+  const dk=new THREE.MeshStandardMaterial({color:0x07090b,roughness:.9,metalness:.2,side:THREE.DoubleSide});
+  {const sc=mesh(new THREE.SphereGeometry(.34,24,14),dk,0,-.34,-1.55);sc.scale.set(1.05,.62,1.2);e.add(sc);const rg=mesh(new THREE.TorusGeometry(.3,.035,8,28),gy,0,-.34,-1.78);rg.scale.set(1.05,.62,1);e.add(rg)}
+  for(const sx of[-1,1])e.add(mesh(new THREE.CylinderGeometry(.075,.1,.55,12).rotateZ(sx*1.2),gy,sx*.42,.27,.55));
+  // 프로펠러: 스피너 + 블레이드 N 개 (회전축 z)
+  const NB=es.blades||4,RB=es.pr||2.0,bm=pm(0x15181c,{metalness:.55,roughness:.45,transparent:true,opacity:1});
+  const prop=new THREE.Group();prop.position.z=-2.05;
+  {const sh=new THREE.Shape();sh.moveTo(-.095,.2);sh.lineTo(.095,.2);sh.lineTo(.12,RB*.45);sh.lineTo(.07,RB*.93);sh.quadraticCurveTo(0,RB*1.01,-.07,RB*.93);sh.lineTo(-.12,RB*.45);sh.closePath();
+   const bg=new THREE.ExtrudeGeometry(sh,{depth:.035,bevelEnabled:true,bevelSize:.01,bevelThickness:.01,bevelSegments:1,curveSegments:6});bg.translate(0,0,-.017);bg.rotateY(.0);
+   const tipM=pm(0xf5c518,{metalness:.2,roughness:.4});
+   for(let j=0;j<NB;j++){const g=new THREE.Group();g.rotation.z=j/NB*Math.PI*2;const bl=mesh(bg,bm);bl.rotation.y=.42;g.add(bl);const tp=mesh(new THREE.BoxGeometry(.13,.2,.04),tipM,0,RB*.9,0);tp.rotation.y=.42;g.add(tp);prop.add(g)}}
+  prop.add(mesh(new THREE.ConeGeometry(.22,.62,28).rotateX(-Math.PI/2),or,0,0,-.2),mesh(new THREE.CylinderGeometry(.26,.26,.16,28).rotateX(Math.PI/2),gy,0,0,.12));
+  e.add(prop);
+  const bt=(()=>{const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d'),gr=g.createRadialGradient(64,64,6,64,64,63);gr.addColorStop(0,'rgba(210,216,222,0)');gr.addColorStop(.22,'rgba(210,216,222,.18)');gr.addColorStop(.7,'rgba(220,226,232,.38)');gr.addColorStop(.93,'rgba(230,235,240,.22)');gr.addColorStop(1,'rgba(230,235,240,0)');g.fillStyle=gr;g.fillRect(0,0,128,128);return new THREE.CanvasTexture(c)})();
+  const blur=new THREE.Mesh(new THREE.CircleGeometry(RB*1.02,48),new THREE.MeshBasicMaterial({map:bt,transparent:true,opacity:0,depthWrite:false,side:THREE.DoubleSide}));blur.position.z=-2.02;blur.visible=false;e.add(blur);
+  const fm=new THREE.Group();fm.visible=false;e.add(fm);
+  mdl.add(e);engO.push({g:e,fan:prop,fm:bm,blur,flame:fm,by:es.mount==='wing'?e.position.y:undefined,bx:Math.abs(e.position.x),es,bank:es.bank,dead:0,prop:1})};
+ ENGS.forEach(es=>{(es.kind==='prop'?mkProp:mkFan)(es)});
+ engBanks();
  // 수평꼬리날개와 대형 수직꼬리날개
  tailG=new THREE.Group();tailG.position.set(0,.15,8.9);
  // 꼬리: 에어포일 단면. st=[[위치,앞전z,뒷전z,두께],뿌리 → 끝]
@@ -450,16 +494,18 @@ function detach(o,imp,sec){if(!o||!o.visible)return;P.updateMatrixWorld(true);co
  const c=o.clone();c.traverse(m=>{if(m.material){m.material=m.material.clone();if(m.material.color)m.material.color.multiplyScalar(.45)}});c.visible=true;c.position.copy(wp);c.quaternion.copy(wq);c.scale.copy(ws);S.add(c);
  DB.push({o:c,v:st.v.clone().add(imp.clone().applyQuaternion(P.quaternion)),w:rv(7),t:0,burn:1,sec:sec||.8,hit:0,keep:1})}
 function wpos(o,out){P.updateMatrixWorld(true);return o.getWorldPosition(out)}
-function fire(i){if(st.dead||!st.wing[i]||st.edead[i])return;st.fire[i]=Math.max(st.fire[i],.15);snd.alarm('warning');toast('엔진'+(i+1)+' 화재! 핸들 당기기 → 소화제','w')}
-function killEng(i){if(st.dead||st.edead[i]||!st.wing[i])return;const p=wpos(engO[i].g,T1.clone());st.edead[i]=1;st.cut[i]=1;st.fire[i]=Math.max(st.fire[i],.45);st.wy+=i?-.35:.35;st.wr+=i?-.25:.25;
- engO[i].flame.visible=false;boom(p,1.15,st.v);detach(engO[i].g,new V3(i?12:-12,6,4),.5);snd.alarm('warning');
- toast(st.edead[1-i]?'양쪽 엔진 정지! 무동력 활공 비상 착륙을 시도하세요':'엔진'+(i+1)+' 폭발! 남은 엔진으로 비상 비행','w')}
+function fire(i){if(st.dead||!ew(i)||st.edead[i])return;st.fire[i]=Math.max(st.fire[i],.15);snd.alarm('warning');toast('엔진'+(i+1)+' 화재! 핸들 당기기 → 소화제','w')}
+function engPick(i,wingOnly){let b=-1,bx=-1;engO.forEach((e,k)=>{if(e.dead||e.es.dead||!(e.es.bw[i]>0)||(wingOnly&&e.es.mount!=='wing'))return;const x=Math.abs(e.es.x);if(x>bx){bx=x;b=k}});return b}
+function engDrop(k,v){const e=engO[k];e.dead=1;e.es.dead=1;e.flame.visible=false;detach(e.g,v,.8)}
+function killEng(i){if(st.dead||st.edead[i]||!ew(i))return;const k=engPick(i);if(k<0)return;const p=wpos(engO[k].g,T1.clone());st.fire[i]=Math.max(st.fire[i],.45);st.wy+=i?-.35:.35;st.wr+=i?-.25:.25;
+ boom(p,1.15,st.v);engDrop(k,new V3(i?12:-12,6,4));engRecalc();if(!(EW[i]>0)){st.edead[i]=1;st.cut[i]=1}else st.fire[i]=0;snd.alarm('warning');
+ const none=!(EW[0]>0||EW[1]>0);toast(none?'모든 엔진 정지! 무동력 활공 비상 착륙을 시도하세요':'엔진 폭발! 남은 엔진으로 비상 비행','w')}
 function killWing(i){if(st.dead||!st.wing[i])return;st.wing[i]=0;st.fire[i]=0;const p=wpos(wingG[i],T1.clone());boom(p,1.55,st.v);detach(wingG[i],new V3(i?16:-16,6,6),1.1);stump['w'+i].visible=true;
- if(!st.edead[i]){st.edead[i]=1;st.cut[i]=1;engO[i].flame.visible=false;detach(engO[i].g,new V3(i?12:-12,-5,4),.8)}
+ let k;while((k=engPick(i,1))>=0)engDrop(k,new V3(i?12:-12,-5,4));engRecalc();if(!(EW[i]>0)){st.edead[i]=1;st.cut[i]=1}
  st.wr+=i?-1.1:1.1;snd.alarm('warning');toast((i?'우측':'좌측')+' 날개 파괴! 급격한 롤 — 비상탈출 고려','w')}
 function killTail(){if(st.dead||!st.tail)return;st.tail=0;const p=wpos(tailG,T1.clone());boom(p,1.45,st.v);detach(tailG,new V3(0,9,14),1);stump.t.visible=true;st.wp-=.6;st.wy+=rnd(-.4,.4);snd.alarm('warning');toast('꼬리날개 파괴! 피치·요 조종이 거의 안 먹는다','w')}
-function handle(i){if(st.dead||st.cut[i]||!st.wing[i])return;st.cut[i]=1;(st.hnd||(st.hnd=[0,0]))[i]=1;toast('엔진'+(i+1)+' 연료 차단 — 소화제 사용 가능','g')}
-function bottle(i){if(st.dead||!st.wing[i]||st.edead[i]&&!st.fire[i])return;if(!st.cut[i])return toast('먼저 엔진'+(i+1)+' 화재 핸들을 당겨!','w');if(!st.bot[i])return toast('소화제가 비었다','w');st.bot[i]--;
+function handle(i){if(st.dead||st.cut[i]||!ew(i))return;st.cut[i]=1;(st.hnd||(st.hnd=[0,0]))[i]=1;toast('엔진'+(i+1)+' 연료 차단 — 소화제 사용 가능','g')}
+function bottle(i){if(st.dead||!ew(i)||st.edead[i]&&!st.fire[i])return;if(!st.cut[i])return toast('먼저 엔진'+(i+1)+' 화재 핸들을 당겨!','w');if(!st.bot[i])return toast('소화제가 비었다','w');st.bot[i]--;
  const p=wpos(engO[i].g,T1.clone());for(let k=0;k<30;k++)em(p,rv(8),rnd(.6,1.2),rnd(3,6),2);
  if(st.fire[i]>0){st.fire[i]-=.6+rnd(0,.15);if(st.fire[i]<=.03){st.fire[i]=0;st.ft[i]=0;toast('엔진'+(i+1)+' 화재 진압! 이제 한쪽 엔진으로 착륙','g')}else toast('불길이 약해졌지만 계속 탄다 — 소화제 한 번 더','w')}else toast('소화제 방출 (화재 없음)')}
 function chunks(c,f){f=f||1;const mw=mat(0xe2e8f0),mb=mat(0x0369a1),mc=mat(0x262626),cs=[[new THREE.CylinderGeometry(.4,1.4,3.6,10),mw,[0,0,-7.5]],[new THREE.CylinderGeometry(1.42,1.42,4.2,10),mw,[0,.2,-2.5]],[new THREE.CylinderGeometry(1.42,1.38,4.4,10),mb,[0,-.1,2.5]],[new THREE.CylinderGeometry(1.35,.6,4,10),mw,[0,.1,7.2]],[new THREE.BoxGeometry(2.4,.5,2.8),mc,[-1.4,-.5,0]],[new THREE.BoxGeometry(2.4,.5,2.8),mc,[1.4,-.5,0]]];

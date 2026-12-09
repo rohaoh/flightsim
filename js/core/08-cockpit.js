@@ -93,7 +93,7 @@ function ckTextures(){
   K.ovhG=bl(K.ovh.c,256,64);K.panG=bl(K.pan.c,256,64)}
  return K}
 function drawEicas(g,w,h){g.fillStyle='#04070a';g.fillRect(0,0,w,h);g.textAlign='center';const hh=h/2;
- for(let i=0;i<2;i++){const cx=70+i*130,cy=92,r=44,n=cl(st.n1[i],0,1),bad=st.cut[i]||!st.wing[i],col=st.fire[i]>0?'#ff4538':bad?'#ffb020':'#3ddc84',a1=2.356+4.712*n;
+ for(let i=0;i<2;i++){const cx=70+i*130,cy=92,r=44,n=cl(st.n1[i],0,1),bad=st.cut[i]||!ew(i),col=st.fire[i]>0?'#ff4538':bad?'#ffb020':'#3ddc84',a1=2.356+4.712*n;
   g.lineWidth=8;g.strokeStyle='#27313a';g.beginPath();g.arc(cx,cy,r,2.356,7.068);g.stroke();g.strokeStyle=col;g.beginPath();g.arc(cx,cy,r,2.356,a1);g.stroke();
   g.lineWidth=3;g.strokeStyle='#fff';g.beginPath();g.moveTo(cx,cy);g.lineTo(cx+Math.cos(a1)*(r-8),cy+Math.sin(a1)*(r-8));g.stroke();
   g.fillStyle=col;g.font='bold 22px monospace';g.fillText((n*100).toFixed(1),cx,cy+40);g.fillStyle='#9fb3c1';g.font='13px monospace';g.fillText('N1 ENG '+(i+1),cx,cy-r-8)}
@@ -286,7 +286,7 @@ function mcduHot(c,add){const W=.15/256,H=.2578/440,X=px=>(px-128)*W,Y=py=>(220-
   ['DIR','PROG','PERF','INIT','DATA','F-PLN','RAD','FUEL','SEC','ATC','MENU','AIRPT'].forEach((t,i)=>ad(14+(i%4)*58+26,192+Math.floor(i/4)*24+9.5,52,19,'MCDU '+t,()=>mcKey(t,1)));
   MCKS.forEach((t,i)=>ad(13+(i%6)*40+17.5,270+Math.floor(i/6)*23+9,35,18,'MCDU 키 '+t,()=>mcKey(t)));
   for(let k=0;k<6;k++){ad(9,38+k*24,20,22,'MCDU 좌측 LSK '+(k+1),()=>mcLsk(0,k));ad(247,38+k*24,20,22,'MCDU 우측 LSK '+(k+1),()=>mcLsk(1,k))}})}
-function drawMimic(){return;if(!CKT||!st||!st.cut||!st.wing)return;const g=CKT.mim.g,e0=!st.cut[0]&&st.wing[0],e1=!st.cut[1]&&st.wing[1],fs=!!st.fsys,on='#2cff7a',off='#e8a31a';g.clearRect(0,0,1024,256);
+function drawMimic(){return;if(!CKT||!st||!st.cut||!st.wing)return;const g=CKT.mim.g,e0=!st.cut[0]&&ew(0),e1=!st.cut[1]&&ew(1),fs=!!st.fsys,on='#2cff7a',off='#e8a31a';g.clearRect(0,0,1024,256);
  const ln=(x1,x2,y,c)=>{g.strokeStyle=c;g.fillStyle=c;g.lineWidth=3;g.shadowColor=c;g.shadowBlur=6;g.beginPath();g.moveTo(x1,y);g.lineTo(x2,y);g.stroke();g.shadowBlur=0};
  ln(40,984,11,fs?on:off);ln(40,510,245,e0?on:off);ln(514,984,245,e1?on:off);
  for(let k=0;k<10;k++){const x=18+k*100+44;g.fillStyle=fs?on:off;g.beginPath();g.arc(x,11,4,0,7);g.fill();g.fillStyle=(k<5?e0:e1)?on:off;g.beginPath();g.arc(x,245,4,0,7);g.fill()}
@@ -490,8 +490,8 @@ function ckUpdate(dt,fr){pwrTick(dt);if(!CK)return;const on=CK.G.visible;{const 
  CK.BT.forEach(b=>{const on=b.g?b.g():0,f=b.hs?b.hs.userData.fl:0;b.cap.position.z=.01-.007*f;b.mt.emissive.setHex(on?b.oc:f>.1?0x555555:0)});
  CK.OS.forEach(s=>{const on=s.g();s.lv.rotation.x+=((on?-.5:.5)-s.lv.rotation.x)*k;s.tip.material.color.setHex(on?0x2cff7a:0xff3b2a)});
  const gc=st.gd>.95?0x2cff7a:st.gd<.05?0x16261c:0xff3b2a;
-  {const bl2=performance.now()%600<300,sx=[0,1].map(i=>!st.cut[i]&&st.wing[i]&&!st.edead[i]);sx.push(!!st.fsys);CK.ES.forEach((e,i)=>{const on=sx[i],f=i<2&&st.fire[i]>0;e.lamp.material.color.setHex(f?(bl2?0xffb020:0xff3b2a):on?0x2cff7a:0xff3b2a);e.tip.material.color.setHex(on?0x2cff7a:0xff3b2a);e.lv.rotation.x+=((on?-.5:.5)-e.lv.rotation.x)*k})}
-  if(0){const g=KT.ovh.g;g.drawImage(KT.ovhB,0,0,1024,256);const sw=(x,y,on)=>tog(g,x,y,on,on?'#2fcf6c':'#e03a2a');[0,1].forEach(i=>sw(430+i*26,56,!st.cut[i]&&st.wing[i]&&!st.edead[i]));sw(230,56,!!st.fsys);sw(530,56,tod>0);KT.ovh.t.needsUpdate=true}
+  {const bl2=performance.now()%600<300,sx=[0,1].map(i=>!st.cut[i]&&ew(i)&&!st.edead[i]);sx.push(!!st.fsys);CK.ES.forEach((e,i)=>{const on=sx[i],f=i<2&&st.fire[i]>0;e.lamp.material.color.setHex(f?(bl2?0xffb020:0xff3b2a):on?0x2cff7a:0xff3b2a);e.tip.material.color.setHex(on?0x2cff7a:0xff3b2a);e.lv.rotation.x+=((on?-.5:.5)-e.lv.rotation.x)*k})}
+  if(0){const g=KT.ovh.g;g.drawImage(KT.ovhB,0,0,1024,256);const sw=(x,y,on)=>tog(g,x,y,on,on?'#2fcf6c':'#e03a2a');[0,1].forEach(i=>sw(430+i*26,56,!st.cut[i]&&ew(i)&&!st.edead[i]));sw(230,56,!!st.fsys);sw(530,56,tod>0);KT.ovh.t.needsUpdate=true}
   CK.GL.forEach(m=>m.material.color.setHex(gc));
  const al0=$('al').textContent;if(!al0)MWACK='';const al=al0&&al0!==MWACK?al0:'',bl=performance.now()%700<350;const cp=al?al.split(' · '):[],isC=p=>/기어 내려|연료 부족|정지|TERRAIN|플랩 과속/.test(p),hasC=cp.some(isC),hasW=cp.some(p=>!isC(p));CK.WM.material.color.setHex(hasW&&bl?0xff3b2a:0x3a0c08);CK.CM.material.color.setHex(hasC&&!hasW?0xffb020:0x3a2a06);CK.WG[0].material.opacity=hasW&&bl?.95:0;CK.WG[1].material.opacity=hasC&&!hasW?.7:0;
  const q=CKQ;

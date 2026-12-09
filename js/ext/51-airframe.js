@@ -85,7 +85,7 @@ function revParts(){let n=0;
  return n}
 function revTick(dt){if(typeof st==='undefined'||!st||typeof engO==='undefined')return;
  for(let i=0;i<engO.length;i++){const r=engO[i].g.userData.m51r;if(!r)continue;
-  const live=!st.dead&&!(st.edead&&st.edead[i])&&!(st.cut&&st.cut[i])&&st.wing&&st.wing[i],goal=st.rev&&live?1:0;
+  const live=!st.dead&&!(st.edead&&st.edead[i])&&!(st.cut&&st.cut[i])&&st.wing&&ew(i),goal=st.rev&&live?1:0;
   const d=goal-r.v;r.v+=Math.sign(d)*Math.min(Math.abs(d),dt*.8);
   const k=r.v*r.v*(3-2*r.v),on=r.v>.01;r.cas.visible=on;r.sl.visible=on;
   if(on){r.sl.position.z=.52*k;const sc=1-.04*k;r.sl.scale.set(1,1,1);r.cas.scale.set(1,1,1)}}}

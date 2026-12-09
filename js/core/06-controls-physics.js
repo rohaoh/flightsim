@@ -236,7 +236,7 @@ function cycRing(){CFG.ring=(CFG.ring+2)%3;toast(['링 끔','진입 링만','경
 function cfgU(){BT.sd.textContent='출발 공항: '+RW[CFG.dep].sn;BT.sa.textContent='도착: '+(CFG.free?'자유 비행':RW[CFG.dst].sn);BT.sr.textContent='링: '+['끔','진입만','경로+진입'][CFG.ring];BT.ss.textContent='시간 연동 '+(SKT.real?'ON':'OFF');BT.ss.classList.toggle('on',!!SKT.real);BT.sf.textContent='자유 비행 '+(CFG.free?'ON':'OFF');BT.sf.classList.toggle('on',!!CFG.free)}
 
 let CKP=-1;const CKN=['이륙 전','이륙','상승','순항','하강','착륙·접근','착륙 후'];
-function ckU(){const kt=st.ias*1.944,alt=P.position.y,vy=st.v.y,th=st.thr,al=!!$('al').textContent,e2=!st.cut[0]&&!st.cut[1],fl=!st.fsys||st.fuel>2500,t0=Math.abs(st.trim)<.06,fo=st.flap==1||st.flap==2;
+function ckU(){const kt=st.ias*1.944,alt=P.position.y,vy=st.v.y,th=st.thr,al=!!$('al').textContent,e2=(EW[0]>0&&!st.cut[0])||(EW[1]>0&&!st.cut[1]),fl=!st.fsys||st.fuel>2500,t0=Math.abs(st.trim)<.06,fo=st.flap==1||st.flap==2;
  const ph=!st.air?(st.hasTO?6:(th>.6||kt>40?1:0)):(ap.appr||(alt<450&&st.hasTO)?5:alt>900&&Math.abs(vy)<3.5?3:vy<-3.5?4:2),v=CKP<0?ph:CKP;
  const C=[[['엔진 2기 가동',e2],['연료 충분',fl],['플랩 1~2',fo],['트림 중립',t0],['스포일러 수납',!st.spl],['승객 탑승',st.pax>0],['브레이크 해제',!st.brake]],
  [['이륙 추력',th>.85],['브레이크 해제',!st.brake],['플랩 1~2',fo],['140kt 이상 (로테이션)',kt>=140],['상승률 양(+)',st.air&&vy>1.5],['기어 올림',st.air&&!st.gt]],
@@ -254,7 +254,7 @@ function readyRwy(){APU.b1=APU.b2=1;APU.am=APU.as=APU.bl=APU.ag=APU.n=0;st.cut=[
 function apuReset(air){APU.b1=APU.b2=air?1:0;APU.am=APU.as=APU.bl=APU.ag=0;APU.n=0}
 const apuOk=()=>APU.am&&APU.n>=1,bat=()=>APU.b1||APU.b2,gpuOk=()=>GPS.ph==2,elec=()=>!!(bat()||gpuOk()); // 기체 전원: 배터리 1·2 중 하나라도 켜져 있어야 객실등·외부등·와이퍼 작동
 function apuTick(dt){if(!st||!st.fuel&&st.fuel!==0)return;if(APU.am&&st.fuel>0){if(APU.as){APU.n=Math.min(1,APU.n+dt/9);if(APU.n>=1){APU.as=0;toast('APU AVAIL — 이제 APU BLEED를 켜세요','g')}}}else{APU.as=0;APU.n=Math.max(0,APU.n-dt/7)}if(!APU.am&&APU.n<=0){APU.bl=0;APU.ag=0}}
-function engSet(i,on){if(!st.wing[i]||st.edead[i])return toast('엔진'+(i+1)+' 파손 — 사용 불가','w');(st.man||(st.man=[0,0]))[i]=on?0:1;if(on&&st.hnd)st.hnd[i]=0;
+function engSet(i,on){if(!ew(i)||st.edead[i])return toast('엔진'+(i+1)+' 파손 — 사용 불가','w');(st.man||(st.man=[0,0]))[i]=on?0:1;if(on&&st.hnd)st.hnd[i]=0;
  if(on){const ckv=cm==1&&!st.dead;if(!ckv&&!st.air&&!bat())APU.b1=APU.b2=1;if(!st.air&&ckv&&!(!st.cut[1-i]||(apuOk()&&APU.bl)))return toast('엔진 시동엔 블리드 공기가 필요해요 — APU 시동 → APU BLEED (상단 가이드 버튼)','w');if(st.fire[i]>0)return toast('엔진'+(i+1)+' 화재 중 — 시동 불가','w');if(st.fsys&&st.fuel<=0)return toast('연료 없음 — 시동 불가','w');st.cut[i]=0;toast('엔진'+(i+1)+' 시동','g')}else{st.cut[i]=1;toast('엔진'+(i+1)+' 정지')}}
 function engT(i){if(st.dead||st.ej)return;if(i<2)engSet(i,!!st.cut[i]);else{const on=st.cut[0]&&st.cut[1]?1:0;engSet(0,on);engSet(1,on)}}
 function fuelT(){if(st.dead)return;st.fsys^=1;FS=st.fsys;toast(st.fsys?'연료 시스템 ON — 연료 소모 · 연료 구역(주황 기둥)에서 충전':'연료 시스템 OFF — 연료 무한',st.fsys?'g':'w')}
@@ -410,15 +410,15 @@ function step(dt){
  if(st.roll){const q=ils(),hd=((at.hd+180)%360)-180;tg.y=cl((cl(-q.x*.5,-6,6)-hd)*.12-v.x*.01,-1,1);if(spd<30){st.rev=0;st.thr=0}if(spd<2||I.y||st.air)st.roll=0}
  const k6=Math.min(1,dt*6);ctl.p+=(tg.p-ctl.p)*k6;ctl.r+=(tg.r-ctl.r)*k6;ctl.y+=((st.ej?0:st.roll?tg.y:I.y)-ctl.y)*k6;
  // 엔진
- const th=[0,0];for(let i=0;i<2;i++){const dead=st.cut[i]||!st.wing[i],t2=dead?0:(.2+.8*cl(st.thr+st.td[i],0,1))*(st.fire[i]>.6?.5:1);st.n1[i]+=(t2-st.n1[i])*Math.min(1,dt*(t2>st.n1[i]?.16:.28));th[i]=Math.max(0,(st.n1[i]-.2)/.8)}
+ const th=[0,0];for(let i=0;i<2;i++){if(EW[i]<=0)st.cut[i]=1;const dead=st.cut[i]||!ew(i),t2=dead?0:(.2+.8*cl(st.thr+st.td[i],0,1))*(st.fire[i]>.6?.5:1);st.n1[i]+=(t2-st.n1[i])*Math.min(1,dt*(t2>st.n1[i]?.16:.28));th[i]=Math.max(0,(st.n1[i]-.2)/.8)}
  for(let i=0;i<2;i++){if(st.fire[i]>0){if(!st.cut[i])st.fire[i]=Math.min(1,st.fire[i]+dt*.045);else st.fire[i]=Math.max(.001,st.fire[i]-dt*.008);
   if(st.fire[i]>=1){st.ft[i]+=dt;if(st.ft[i]>9){toast('화재로 날개 구조 파손!','w');killWing(i)}}else st.ft[i]=0}}
- if(st.fsys){st.fuel=Math.max(0,st.fuel-FB*((st.cut[0]?0:.05+1.1*th[0])+(st.cut[1]?0:.05+1.1*th[1]))*dt);if(!st.fuel&&!(st.cut[0]&&st.cut[1])){st.cut=[1,1];toast('연료 고갈 — 엔진 정지!','w')}}
+ if(st.fsys){st.fuel=Math.max(0,st.fuel-FB*((st.cut[0]?0:EW[0]*(.05+1.1*th[0]))+(st.cut[1]?0:EW[1]*(.05+1.1*th[1])))*dt);if(!st.fuel&&!(st.cut[0]&&st.cut[1])){st.cut=[1,1];toast('연료 고갈 — 엔진 정지!','w')}}
  // 공력
  const rho=1.225*Math.exp(-Math.max(p.y,0)/8500),qd=.5*rho*spd*spd,vf=va.dot(f),vu=va.dot(u),vr=va.dot(r),al=Math.atan2(-vu,Math.max(vf,1)),be=Math.atan2(vr,Math.max(vf,1)),fi=Math.floor(st.fp),c0=.2+FL[fi]+(FL[Math.min(3,fi+1)]-FL[fi])*(st.fp-fi),lw=(st.wing[0]?.5:.1)+(st.wing[1]?.5:.1);
  let CL=c0+5*al;if(al>.3)CL=c0+1.5-7*(al-.3);if(al<-.25)CL=c0-1.25+2.5*(al+.25);const gndNow=p.y<gh+H+.6;CL=cl(CL,-.9,2.3)*lw*(1-(gndNow?.85:.35)*st.sp);st.ias=spd*Math.sqrt(rho/1.225);const ge=Math.pow(16*Math.max(agl+3,3)/32,2),gk=ge/(1+ge);st.stall=al>.3&&spd>25&&agl>8;
  const CD=.025+.045*CL*CL*gk+st.sp*.15+st.gd*.02+st.fp*.012+Math.pow(Math.max(0,spd/(340.3-.0045*Math.min(p.y,11000))-.8)/.1,2)*.05+(2-st.wing[0]-st.wing[1])*.03+(st.tail?0:.02);
- const mach=spd/(340.3-.0045*Math.min(Math.max(p.y,0),11000)),Tt=(th[0]+th[1])*TT*Math.pow(rho/1.225,.75)*(1-.45*Math.min(mach,.85));
+ const mach=spd/(340.3-.0045*Math.min(Math.max(p.y,0),11000)),Tt=(th[0]*EW[0]+th[1]*EW[1])*TT*Math.pow(rho/1.225,.75)*(1-.45*Math.min(mach,.85));
  st.gT=cl(qd*WA*CL/m/G,-1.5,4);
  AC.set(0,-G,0).addScaledVector(Ld.copy(u).addScaledVector(va,-u.dot(va)/(spd*spd)).normalize(),qd*WA*CL/m).addScaledVector(f,Tt*(st.rev?-.4:1)/m).addScaledVector(va,-qd*WA*CD/m/spd).addScaledVector(r,-qd*WA*.9*be/m);
  if(gndNow&&st.ias<VR&&AC.y>0)AC.y=0;v.addScaledVector(AC,dt);if(gndNow&&st.ias<VR&&v.y>0)v.y=0;p.addScaledVector(v,dt);
@@ -427,7 +427,7 @@ function step(dt){
  let pt=cl(ctl.p+st.trim,-1,1)*.5*eff*ef-(al-atr)*1.3*sf+(st.tail?0:-.22+Math.sin(performance.now()/700)*.15);if(gnd&&st.ias<VR&&pt>0)pt=0;
  if(st.stall){shake=Math.max(shake,.1);st.wd=(st.wd||0)+(Math.sin(performance.now()/340)*.3-(st.wd||0))*dt*2}else st.wd=(st.wd||0)*Math.exp(-dt*2);
  const onG=gnd&&!st.air,rl=onG?0:-ctl.r*.7*Math.max(eff,.3)+(st.stall?st.wd*.35:0)+be*.7*sf+((st.assist&&!ap.on&&!tg.r&&!st.ej&&!gnd&&Math.abs(at.bk)<.6)?at.bk*.5:0)+(st.wing[0]?0:1.1)-(st.wing[1]?0:1.1);
- const yw=-ctl.y*.25*eff*ef+ctl.r*.04*eff*sf-be*1.5*sf-(th[0]-th[1])*.1-(onG?cl(ctl.y+ctl.r*.9,-1,1)*.5*Math.min(1,spd/5)*(spd>45?Math.max(.25,1-(spd-45)/70):1):(gnd?(ctl.y+ctl.r*.7)*.45*Math.min(1,spd/12):0));
+ const yw=-ctl.y*.25*eff*ef+ctl.r*.04*eff*sf-be*1.5*sf-(th[0]*EW[0]*EA[0]-th[1]*EW[1]*EA[1])*.1-(onG?cl(ctl.y+ctl.r*.9,-1,1)*.5*Math.min(1,spd/5)*(spd>45?Math.max(.25,1-(spd-45)/70):1):(gnd?(ctl.y+ctl.r*.7)*.45*Math.min(1,spd/12):0));
  st.wp+=(pt-st.wp)*Math.min(1,dt*2);st.wr+=(rl-st.wr)*Math.min(1,dt*2.4);st.wy+=(yw-st.wy)*Math.min(1,dt*3);
  P.quaternion.multiply(new QT().setFromEuler(new THREE.Euler(st.wp*dt,st.wy*dt,st.wr*dt))).normalize();
  if(p.y>st.maxAlt)st.maxAlt=p.y;
@@ -461,7 +461,7 @@ function fx(dt){
  if(fl.intensity>.01)fl.intensity*=Math.exp(-dt*2.5);if(shake>.005)shake=Math.max(0,shake-dt*2.4);
  if(!st.dead){P.updateMatrixWorld(true);
   if(APU.n>.02&&GFX!='low'&&!(cm==1&&!st.dead)&&typeof R.copyFramebufferToTexture=='function'){if(!HZ)hazeInit();if(!HZ.bad){const u=HZ.mat.uniforms,m=HZ.m;fus.localToWorld(HZ.p.set(0,.1,10.95));HZ.d.set(0,0,1).transformDirection(fus.matrixWorld);m.position.copy(HZ.p).addScaledVector(HZ.d,1.3);m.position.y+=.35;m.quaternion.copy(C.quaternion);m.scale.set(2.4,2.4,1);const dist=m.position.distanceTo(C.position),pxm=R.domElement.height/(2*Math.max(1,dist)*Math.tan(C.fov*Math.PI/360));m.visible=dist<300;u.uPx.value=cl(.05*pxm,1,16);u.uFade.value=cl(APU.n,0,1);u.uTime.value=performance.now()/1000}}else if(HZ)HZ.m.visible=false;
-  for(let i=0;i<2;i++){const f=st.fire[i];if(f>0&&st.wing[i]){engO[i].g.getWorldPosition(T1);for(let k=0;k<Math.ceil(f*3);k++)em(T1.clone().add(rv(.8)),st.v.clone().multiplyScalar(.08).add(new V3(rnd(-2,2),rnd(0,3),rnd(-2,2))),rnd(.5,1),rnd(2,4)*(.6+f),1);em(T1,st.v.clone().multiplyScalar(.05).add(new V3(0,2,0)),rnd(2,3.5),rnd(4,8),0)}}
+  for(let i=0;i<2;i++){const f=st.fire[i];if(f>0&&ew(i)){engO[i].g.getWorldPosition(T1);for(let k=0;k<Math.ceil(f*3);k++)em(T1.clone().add(rv(.8)),st.v.clone().multiplyScalar(.08).add(new V3(rnd(-2,2),rnd(0,3),rnd(-2,2))),rnd(.5,1),rnd(2,4)*(.6+f),1);em(T1,st.v.clone().multiplyScalar(.05).add(new V3(0,2,0)),rnd(2,3.5),rnd(4,8),0)}}
   for(const k of['w0','w1','t'])if(stump[k].visible&&Math.random()<.7){stump[k].getWorldPosition(T2);em(T2,st.v.clone().multiplyScalar(.05).add(new V3(0,3,0)),rnd(.4,.8),rnd(3,6),1);em(T2,st.v.clone().multiplyScalar(.05).add(new V3(0,3,0)),rnd(2,3.5),rnd(6,12),0)}}
  for(const q of PT){if(q.life<=0)continue;q.life-=dt;if(q.life<=0){q.s.visible=false;continue}const a=q.life/q.max,m=q.s.material;
   q.v.y-=q.g*dt;q.v.multiplyScalar(Math.max(0,1-dt*q.d));q.s.position.addScaledVector(q.v,dt);
