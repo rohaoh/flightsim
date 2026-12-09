@@ -63,8 +63,8 @@ function pop(){if(popT)return;popT=setTimeout(()=>{popT=0;popNow()},150)}
 function popNow(){if(!ED||!Pp)return;const t=ACT[ED.idx];if(!t)return;let p;try{p=perfOf(t)}catch(e){return}
  const a=acStats(t),w=window.WT&&WT.res,wv=window.WT&&WT.vis&&w&&w.view,s=ED.cfg.spec;let h='';
  if(wv){h+='<h5>풍동 해석 (2D LBM)</h5>';
-  if(w.view==='wing')h+=row('양력 계수 Cl','<span class="big">'+f1(w.cl,2)+'</span>')+row('항력 계수 Cd','<span class="big">'+f1(w.cd,3)+'</span>')+row('Cl / Cd',w.cd>0?f1(w.cl/w.cd,1):'-')+row('두께비 t/c',f1((w.tc||0)*100,1)+' %')+row('코드',f1(w.chord||0,2)+' m');
-  else h+=row(w.view==='top'?'Cd (평면 투영)':'Cd (측면 투영)','<span class="big">'+f1(w.cd,3)+'</span>')+row('투영 높이',f1(w.wid||0,1)+' m')+row('전장',f1(w.len||0,1)+' m');
+  if(w.view==='wing')h+=row('양력 계수 Cl','<span class="big">'+(w.ready<.5?'계산 중':f1(w.cl,2))+'</span>')+row('항력 계수 Cd','<span class="big">'+(w.ready<.5?'계산 중':f1(w.cd,3))+'</span>')+row('Cl / Cd',w.cd>0&&w.ready>=.5?f1(w.cl/w.cd,1):'-')+row('두께비 t/c',f1((w.tc||0)*100,1)+' %')+row('코드',f1(w.chord||0,2)+' m');
+  else h+=row(w.view==='top'?'Cd (평면 투영)':'Cd (측면 투영)','<span class="big">'+(w.ready<.5?'계산 중':f1(w.cd,3))+'</span>')+row('투영 높이',f1(w.wid||0,1)+' m')+row('전장',f1(w.len||0,1)+' m');
   h+=row('레이놀즈수 (해석)',Math.round(w.re||0))+'<div class="bar"><i style="width:'+Math.round((w.ready||0)*100)+'%"></i></div><small>'+((w.ready||0)<1?'흐름이 안정되는 중... '+Math.round((w.ready||0)*100)+'%':'안정화됨 (값은 계속 평균)')+'</small>'}
  h+='<h5>항력 계수 (비행 모델)</h5>'+row('영양력 항력 CD0','<span class="big">'+f1(p.CD0,4)+'</span>')+row('유도항력 계수 k','<b>'+f1(p.CDI,4)+'</b>')+row('최대 양항비 L/D','<b>'+f1(p.LDmax,1)+'</b>');
  h+='<h5>속도</h5>'+row('최고속도 (해면)','<span class="big">'+kmh(p.vmax0)+'</span>')+row('최고속도 (10 km)',kmh(p.vmax10))+row('실속 (플랩 전개)',kmh(p.vsFull))+row('실속 (깨끗한 형상)',kmh(p.vsClean));
