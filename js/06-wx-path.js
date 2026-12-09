@@ -308,7 +308,7 @@ function track(p){const D=FP.path;if(!D)return null;const n=D.x.length;let b=1e1
  scan(i0,i1);if(b>9e6)scan(0,n-2);FP.k=bi;const i=bi,ax=D.x[i],az=D.z[i],dx=D.x[i+1]-ax,dz=D.z[i+1]-az,l=Math.hypot(dx,dz)||1,ux=dx/l,uz=dz/l,u=Math.max(0,Math.min(1,((p.x-ax)*ux+(p.z-az)*uz)/l));
  const s=D.s[i]+u*l,e=(p.x-ax)*-uz+(p.z-az)*ux;return{s,e,chi:hdgOf(ux,uz),D}}
 const _lnav=window.lnav;
-window.lnav=function(p,at){FP.fft=0;
+window.lnav=function(p,at){FP.fft=0;ap.cap=0;
  if(!st.air||CFG.free||!NPL.length)return _lnav(p,at);
  const D=FP.path;if(!D||FP.npl!==NPL||RRn>=NPL.length){_lnav(p,at);if(RRn>=NPL.length&&ap.nav)ap.hdgT=wrap360(ap.hdgT+wcaFor(0));return}
  // 경사 활주로 이륙 링 구간: 링 축 방향으로 (기존 로직은 남북 활주로 기준)
@@ -317,7 +317,9 @@ window.lnav=function(p,at){FP.fft=0;
  const tr=track(p);if(!tr||tr.s<5){if(!DEPX.rw)return _lnav(p,at)}
  if(!tr)return;const gs=Math.hypot(st.v.x,st.v.z),Lx=Math.max(500,gs*7),chiC=wrap360(tr.chi-Math.atan2(tr.e,Lx)*R2D),wca=wcaFor(chiC);
  const h=chiC*D2R,tc=[Math.sin(h),-Math.cos(h)],nc=[Math.cos(h),Math.sin(h)],cr=WX.mx*nc[0]+WX.mz*nc[1],TA=tas(),Vg=Math.max(30,WX.mx*tc[0]+WX.mz*tc[1]+Math.sqrt(Math.max(1,TA*TA-cr*cr)));
- const kap=D.kAt(tr.s+Vg*2.5),phi=Math.max(-(AP_BANK-3),Math.min(AP_BANK-3,Math.atan(Vg*Vg*kap/G)*R2D));
+ const kap=D.kAt(tr.s+Vg*2.5),phi=Math.max(-(AP_BANK-1),Math.min(AP_BANK-1,Math.atan(Vg*Vg*kap/G)*R2D));
+ /* 선회 속도 상한: 앞으로 35초 안의 가장 급한 곡선을 경사 20도 이하로 돌 수 있는 속도까지만(너무 빠르면 반경이 커서 링을 못 지남). 코어 AP 가 ap.cap 을 속도 목표 상한으로 씀 */
+ {let km=0;const la=Math.max(3000,gs*35);for(let q=0;q<=la;q+=250)km=Math.max(km,Math.abs(D.kAt(tr.s+q)));ap.cap=km>1e-5?Math.max(68,Math.sqrt(G*Math.tan(PHI_PLAN*D2R)/km)-Math.hypot(WX.mx,WX.mz)*.3):0}
  ap.hdgT=wrap360(chiC+wca);ap.altT=D.yAt(tr.s+Math.max(600,gs*10));if(RRn>=NPL.length-3)ap.spdT=Math.min(ap.spdT,95);
  FP.ffv=phi;FP.fft=performance.now();FP.cur={s:tr.s,e:tr.e,wca,phi,Vg}};
 const _rs=window.routeSet;
