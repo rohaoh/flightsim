@@ -9,7 +9,8 @@
 if(/[?&]nocabin/.test(location.search)||typeof build!=='function'||typeof camU!=='function'||typeof acRad!=='function')return;
 const CV=window.CABV={on:0,seat:0,G:null,fus:null,ly:0,lp:0,pax:-1,n:{}};
 const L=new THREE.Vector3(),Q=new THREE.Quaternion(),E=new THREE.Euler();
-const UL={value:.3},UD={value:.38};// 객실 조명(자체 발광 비율)
+const UL={value:.3},UD={value:.38},PT={value:0},PTU={value:0};// PT: 승객 애니메이션 시간, PTU: 난기류 세기
+let STRIPM=[];// 객실 조명(자체 발광 비율)
 /* ---------- 재질 ---------- */
 function cabMat(o,extra){const m=new THREE.MeshStandardMaterial(Object.assign({roughness:.8,metalness:0,fog:false},o));
  m.onBeforeCompile=sh=>{sh.uniforms.uCabL=UL;sh.uniforms.uCabD=UD;sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform float uCabL;uniform float uCabD;')
@@ -33,7 +34,11 @@ let TX=null;function texs(){if(TX)return TX;TX={
   for(let y=0;y<h;y++)for(let x=0;x<w;x+=2){const t=((x>>1)+y)%4<2?0:1;g.fillStyle=t?'rgba(0,0,0,.07)':'rgba(255,255,255,.06)';g.fillRect(x,y,2,1)}
   for(let i=0;i<2600;i++){g.fillStyle=Math.random()<.5?'rgba(0,0,0,.10)':'rgba(255,255,255,.12)';g.fillRect(rnd(0,w),rnd(0,h),rnd(2,6),1)}
   g.fillStyle='rgba(0,0,0,.09)';for(let j=0;j<4;j++)for(let i=0;i<4;i++){const x=i*64+(j%2?32:0)+16,y=j*64+32;g.fillRect(x-5,y-1,10,2);g.fillRect(x-1,y-5,2,10)}},4,4),
- lining:tex(256,256,(g,w,h)=>{g.fillStyle='#eef0ee';g.fillRect(0,0,w,h);noise(g,w,h,3500,.03);g.strokeStyle='rgba(0,0,0,.10)';g.lineWidth=2;g.beginPath();g.moveTo(0,1);g.lineTo(w,1);g.stroke()},1,1),
+ lining:tex(256,256,(g,w,h)=>{g.fillStyle='#eef0ee';g.fillRect(0,0,w,h);noise(g,w,h,3500,.03);
+  g.fillStyle='rgba(0,0,0,.016)';for(let i=-h;i<w;i+=4)g.fillRect(i,0,1,h);
+  g.strokeStyle='rgba(0,0,0,.13)';g.lineWidth=2;g.beginPath();g.moveTo(0,1);g.lineTo(w,1);g.moveTo(1,0);g.lineTo(1,h);g.stroke();
+  g.strokeStyle='rgba(255,255,255,.5)';g.lineWidth=1;g.beginPath();g.moveTo(0,3.5);g.lineTo(w,3.5);g.moveTo(3.5,0);g.lineTo(3.5,h);g.stroke();
+  },1,1),
  bin:tex(512,128,(g,w,h)=>{const gr=g.createLinearGradient(0,0,0,h);gr.addColorStop(0,'#f4f5f3');gr.addColorStop(1,'#dfe2e0');g.fillStyle=gr;g.fillRect(0,0,w,h);noise(g,w,h,2500,.03);
   g.fillStyle='rgba(0,0,0,.28)';g.fillRect(0,0,3,h);g.fillRect(w-3,0,3,h);g.fillStyle='#b9bfc3';g.fillRect(w/2-40,h-26,80,12);g.fillStyle='#8a9399';g.fillRect(w/2-34,h-23,68,6);
   g.fillStyle='rgba(0,0,0,.07)';g.fillRect(0,h-6,w,6)}),
@@ -155,8 +160,8 @@ function bakeSeated(src,hairs){const A=THREE.addons,K=new THREE.Group();K.rotati
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));
   g.setAttribute('aReg',new THREE.Float32BufferAttribute(RG,4));g.setAttribute('aHair',new THREE.Float32BufferAttribute(HR,1));return g}}
 function paxMat(map){const m=cabMat({map,roughness:.75},sh=>{
-  sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec4 aReg;attribute float aHair;attribute vec3 aShirt;attribute vec3 aPants;attribute vec3 aHairC;varying vec4 vReg;varying float vHair;varying vec3 vShirt;varying vec3 vPants;varying vec3 vHairC;')
-   .replace('#include <begin_vertex>','#include <begin_vertex>\nvReg=aReg;vHair=aHair;vShirt=aShirt;vPants=aPants;vHairC=aHairC;transformed+=normal*dot(clamp(aReg,0.,1.),vec4(.012,.02,.018,.014));');
+  sh.uniforms.uPT=PT;sh.uniforms.uPTu=PTU;sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec4 aReg;attribute float aHair;attribute vec3 aShirt;attribute vec3 aPants;attribute vec3 aHairC;uniform float uPT;uniform float uPTu;varying vec4 vReg;varying float vHair;varying vec3 vShirt;varying vec3 vPants;varying vec3 vHairC;')
+   .replace('#include <begin_vertex>','#include <begin_vertex>\nvReg=aReg;vHair=aHair;vShirt=aShirt;vPants=aPants;vHairC=aHairC;transformed+=normal*dot(clamp(aReg,0.,1.),vec4(.012,.02,.018,.014));{float ph=instanceMatrix[3].x*12.9898+instanceMatrix[3].z*7.233;float ph2=fract(sin(ph)*43758.5)*6.2832;float t=uPT;float hd=smoothstep(1.06,1.14,position.y);float ch=smoothstep(.6,.85,position.y)*(1.-hd);float br=sin(t*1.5+ph2);transformed+=normal*ch*br*.0045;transformed.z+=ch*br*.0025;float yaw=(sin(t*.31+ph2)*sin(t*.17+ph2*1.7)*.38)+sin(t*7.+ph2)*uPTu*.05;float nod=sin(t*.23+ph2*2.1)*sin(t*.11+ph2)*.09+sin(t*5.3+ph2*.5)*uPTu*.04;vec3 pv=vec3(0.,1.08,.0);vec3 d=transformed-pv;float cy=cos(yaw*hd),sy=sin(yaw*hd);d.xz=mat2(cy,-sy,sy,cy)*d.xz;float cn=cos(nod*hd),sn=sin(nod*hd);d.yz=mat2(cn,-sn,sn,cn)*d.yz;transformed=pv+d;transformed.x+=(ch+hd)*sin(t*3.1+ph2)*uPTu*.012;}');
   sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec4 vReg;varying float vHair;varying vec3 vShirt;varying vec3 vPants;varying vec3 vHairC;')
    .replace('#include <map_fragment>',`#include <map_fragment>
    {vec3 t=diffuseColor.rgb;float l=dot(t,vec3(.3,.59,.11));float s=clamp(.82+.5*(l-.45),.7,1.05);vec3 c=t;
@@ -452,7 +457,7 @@ float hullR(float z){float zs[13]=float[13](-10.6,-10.25,-9.65,-8.8,-7.7,-6.2,-3
  {const ceilM=cabMat({map:T.lining,roughness:.7,side:THREE.DoubleSide});
   const g=sweep(Z0,Z1,NZ,z=>{const xi=hw(z,yBb+.03)-.01-binD+.12,p=[];for(let j=0;j<=12;j++){const x=-xi+2*xi*j/12;p.push([x,yC+.1*(1-(x/xi)**2)])}return p});G.add(new THREE.Mesh(g,ceilM));
   for(const sd of[-1,1]){const lg=sweep(Z0,Z1,NZ,z=>{const xi=hw(z,yBb+.03)-.01-binD+.12;return sd>0?[[xi-.02,yC-.005],[xi+.08,yBt+.02]]:[[-xi-.08,yBt+.02],[-xi+.02,yC-.005]]});
-   G.add(new THREE.Mesh(lg,new THREE.MeshBasicMaterial({color:0xe8f0ff,side:THREE.DoubleSide,fog:false})))}
+   {const sm=new THREE.MeshBasicMaterial({color:0xe8f0ff,side:THREE.DoubleSide,fog:false});STRIPM.push(sm);G.add(new THREE.Mesh(lg,sm))}}
   // 짐칸~천장 사이 막음 + 통로 천장 조명 줄
   for(const sd of[-1,1])G.add(new THREE.Mesh(sweep(Z0,Z1,NZ,z=>{const xi=hw(z,yBb+.03)-.01-binD+.12,xt=hw(z,yBt)-.01;return sd>0?[[xi+.08,yBt+.02],[xt,yBt]]:[[-xt,yBt],[-xi-.08,yBt+.02]]}),ceilM))}
  // 6) 앞/뒤 칸막이
@@ -499,6 +504,17 @@ float hullR(float z){float zs[13]=float[13](-10.6,-10.25,-9.65,-8.8,-7.7,-6.2,-3
  {const eco=rows.filter(r=>!r.b),zM=(eco.length?eco.reduce((a,b)=>Math.abs(b.z)<Math.abs(a.z)?b:a):rows[0]).z,row=seats.map((q,i)=>[q,i]).filter(([q])=>!q.b&&Math.abs(q.z-zM)<.01).sort((a,b)=>a[0].x-b[0].x);CV.camSeats=new Set(row.slice(0,2).map(a=>a[1]))}
  CV.G=G;CV.fus=fus;CV.s=s;CV.yF=yF;CV.Z0=Z0;CV.Z1=Z1;CV.seats=seats;CV.E1=E1;CV.B1=B1;CV.hw=hw;CV.rows=rows;CV.pax=-1;CV.paxIM=null;CV.n={seats:seats.length,rows:rows.length,eco:ECO.join('-'),bus:BUS.join('-')};
  return G}
+/* ---------- 객실 조명 단계 + 승객 애니메이션 시간 ----------
+ 탑승·하차: 밝게 / 이착륙(고도 낮음): 어둡게 / 순항: 낮엔 보통, 밤엔 어둡고 따뜻한 색. */
+const LC=new THREE.Color();
+function cabLight(dt){PT.value+=dt;
+ let tu=0;try{tu=Math.min(1,(Math.abs(st.az||0)+Math.abs(st.turb||0))*.5)}catch(e){}PTU.value+=(tu-PTU.value)*Math.min(1,dt*2);
+ let ul=.3,ud=.38,warm=0;try{const night=(typeof NI!=='undefined'?NI:0);
+  if(st.bd>0||!st.air&&P.position.y<60&&CV.pax<=0){ul=.34;ud=.42}
+  else if(st.air&&P.position.y<900){ul=.11;ud=.2;warm=.6}
+  else if(st.air){ul=.3-.17*night;ud=.38-.16*night;warm=night*.8}}catch(e){}
+ const k=Math.min(1,dt*1.5);UL.value+=(ul-UL.value)*k;UD.value+=(ud-UD.value)*k;
+ STRIPM.forEach(m=>{m.color.setRGB(.91,.94,1).lerp(LC.setRGB(1,.82,.55),warm).multiplyScalar(.45+UL.value*1.9)})}
 /* ---------- 승객 배치 ---------- */
 let PAXG=null,HAIR=null;
 const HAIRF=['simpleparted','buzzed','beard','long','buns'];
@@ -580,6 +596,7 @@ window.camU=camU=function(dt){
  try{wingClip(true)}catch(e){}
  try{facTick(dt)}catch(e){}
  const pn=paxNow();if(pn!==CV.pax)setPax(pn);
+ try{cabLight(dt)}catch(e){}
  if(CV.seat===3){if(!walkAllowed()){const why=apOn()||!st.air?'기체가 움직여':'오토파일럿이 꺼져';setOn(0);try{toast(why+' 원래 시점으로 돌아왔어요 — 조종하세요','w')}catch(_){}return _camU(dt)}else walkTick(dt)}
  const sc=seatCam();P.updateMatrixWorld(true);C.position.copy(CV.G.localToWorld(sc.pos.clone()));
  E.set(sc.pit+CV.lp,sc.yaw+CV.ly,0,'YXZ');C.quaternion.copy(P.quaternion).multiply(Q.setFromEuler(E));
