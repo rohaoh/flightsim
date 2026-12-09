@@ -106,10 +106,12 @@ function loop(){raf=requestAnimationFrame(loop);if(!WT.vis||!cv||!cur||!frame)re
   tx.stroke();cx.drawImage(trail,0,0)}
  // 기체 실루엣
  cx.drawImage(mc,ox,oy,NX*sc,NY*sc);
- cx.fillStyle='rgba(255,255,255,.75)';cx.font='600 '+Math.round(11*dpr)+'px system-ui,sans-serif';cx.fillText('→ 바람 (자유류 속도 기준 색)',ox+8*dpr,oy+16*dpr);
+ cx.fillStyle='rgba(255,255,255,.75)';cx.font='600 '+Math.round(11*dpr)+'px system-ui,sans-serif';cx.fillText('→ 바람 ('+(fld==='speed'?'색: 속도':fld==='vort'?'색: 와도':'색: 압력')+')',ox+8*dpr,oy+16*dpr);
  // 범례
- const lg=LUT_SP,bw=120*dpr,bh=8*dpr,bx=ox+NX*sc-bw-10*dpr,by=oy+NY*sc-bh-22*dpr;
- if(fld==='speed'){for(let i=0;i<bw;i++){const q=((i/bw)*255|0)*3;cx.fillStyle='rgb('+lg[q]+','+lg[q+1]+','+lg[q+2]+')';cx.fillRect(bx+i,by,1,bh)}cx.fillStyle='#cfe6f5';cx.fillText('0',bx,by+bh+12*dpr);cx.fillText('1.7 U',bx+bw-26*dpr,by+bh+12*dpr)}}
+ const lg=LUT_SP,bw=(fld==='speed'?120:200)*dpr,bh=8*dpr,bx=ox+NX*sc-bw-10*dpr,by=oy+NY*sc-bh-22*dpr;
+ if(fld==='speed'){for(let i=0;i<bw;i++){const q=((i/bw)*255|0)*3;cx.fillStyle='rgb('+lg[q]+','+lg[q+1]+','+lg[q+2]+')';cx.fillRect(bx+i,by,1,bh)}cx.fillStyle='#cfe6f5';cx.fillText('0',bx,by+bh+12*dpr);cx.fillText('1.7 U',bx+bw-26*dpr,by+bh+12*dpr)}
+ else{const ld=LUT_DV;for(let i=0;i<bw;i++){const q=((i/bw)*255|0)*3;cx.fillStyle='rgb('+ld[q]+','+ld[q+1]+','+ld[q+2]+')';cx.fillRect(bx+i,by,1,bh)}cx.fillStyle='#cfe6f5';
+  const lo=fld==='vort'?'시계 회전':'저압',hi=fld==='vort'?'반시계 회전':'고압';cx.fillText(lo,bx,by+bh+12*dpr);const tw=cx.measureText(hi).width;cx.fillText(hi,bx+bw-tw,by+bh+12*dpr)}}
 // ---- 동체 형상 항력 보정(fk) ----
 const FK_STEPS=4200;
 function fuseRun(fn,tf,done,prog){const key=fn.toFixed(3)+'/'+tf.toFixed(3);if(fkCache[key]!=null)return done(fkCache[key]);
