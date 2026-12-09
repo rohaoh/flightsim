@@ -184,6 +184,7 @@ function TERRAIN_SHADER(m){m.onBeforeCompile=sh=>{sh.uniforms.uMac={value:MACT};
    float rM = texture2D( map, pp.zy * 0.06 ).r * bw.x + texture2D( map, pp.xz * 0.06 ).r * bw.y + texture2D( map, pp.xy * 0.06 ).r * bw.z;
    float mA = texture2D( uMac, pp.zy * 0.011 ).r * bw.x + texture2D( uMac, pp.xz * 0.011 ).r * bw.y + texture2D( uMac, pp.xy * 0.011 ).r * bw.z;
    float strata = 0.5 + 0.5 * sin( pp.y * 0.5 + mA * 8.0 + rM * 1.5 );
+   strata = mix( strata, 0.55, smoothstep( 250.0, 2200.0, length( vTWP - cameraPosition ) ) * 0.85 );
    vec3 rockDark = vec3( 0.30, 0.26, 0.22 );
    vec3 rockLight = vec3( 0.58, 0.52, 0.44 );
    vec3 rock = mix( rockDark, rockLight, clamp( strata * 0.65 + mA * 0.6 - 0.1, 0.0, 1.0 ) );
