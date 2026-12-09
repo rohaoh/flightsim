@@ -234,18 +234,19 @@ function ifeBuild(G,seats,rows,yF){const X=ifeTex(),h1=i=>{const x=Math.sin(i*91
  const o=new THREE.Object3D(),place=(q)=>{o.position.set(q.x,yF+.98*q.sc[1],q.z+.372*q.sc[2]);o.rotation.set(0,0,0);o.scale.set(q.sc[0],q.sc[1],1);o.updateMatrix();return o.matrix};
  const IM=(g,m,list)=>{if(!list.length)return;const im=new THREE.InstancedMesh(g,m,list.length);list.forEach((q,j)=>im.setMatrixAt(j,place(q)));im.frustumCulled=false;G.add(im);return im};
  // 화면
+ const S2=window.IFE2?IFE2.make(G,seats,kind,place,CV):null;
  const gS=new THREE.PlaneGeometry(.2,.14);gS.translate(0,0,.0012);gS.rotateX(.2);
  // 화면은 종류별 InstancedMesh(용량=좌석 수). 누르면 좌석마다 종류·밝기를 바꾸고 인스턴스를 다시 배치한다(CV.ifeTap).
- const KS=['map','menu','wel','off'],bright=new Float32Array(seats.length).fill(1),cc=new THREE.Color(),scr={};
- const apply=()=>{for(const k of KS){const im=scr[k],idx=[];seats.forEach((q,i)=>{if(kind[i]===k)idx.push(i)});im.count=idx.length;
+ const KS=['map','menu','wel','off'],bright=S2?S2.bright:new Float32Array(seats.length).fill(1),cc=new THREE.Color(),scr=S2?S2.scr:{};
+ const apply=S2?S2.apply:()=>{for(const k of KS){const im=scr[k],idx=[];seats.forEach((q,i)=>{if(kind[i]===k)idx.push(i)});im.count=idx.length;
    idx.forEach((si,j)=>{im.setMatrixAt(j,place(seats[si]));im.setColorAt(j,cc.setScalar(bright[si]))});
    im.instanceMatrix.needsUpdate=true;if(im.instanceColor)im.instanceColor.needsUpdate=true;im.userData.idx=idx;im.boundingSphere=null}
   CV.ife&&(CV.ife.kinds=kind.reduce((a,k)=>(a[k]=(a[k]||0)+1,a),{}))};
- for(const k of KS){const im=new THREE.InstancedMesh(gS,new THREE.MeshBasicMaterial({map:X[k],toneMapped:true,fog:false}),seats.length);im.frustumCulled=false;G.add(im);scr[k]=im}
+ if(!S2)for(const k of KS){const im=new THREE.InstancedMesh(gS,new THREE.MeshBasicMaterial({map:X[k],toneMapped:true,fog:false}),seats.length);im.frustumCulled=false;G.add(im);scr[k]=im}
  // 앞판 + 뒤 두께
  const gF=new THREE.PlaneGeometry(.224,.19);gF.translate(0,-.019,0);gF.rotateX(.2);const faceIM=IM(gF,cabMat({map:X.face,roughness:.3,metalness:.1}),seats);
  const gB=rb(.226,.192,.03,.014);gB.translate(0,-.019,-.0155);gB.rotateX(.2);IM(gB,cabMat({color:0x141619,roughness:.35,metalness:.15}),seats);
- CV.ife={n:seats.length,kinds:{},scr,faceIM,kind,bright,apply};apply();
+ CV.ife={n:seats.length,kinds:{},scr,faceIM,kind,bright,apply};if(S2)CV.ife.s2=S2;apply();
  // 화면/단자부를 눌렀을 때: 화면=다음 화면(꺼짐→환영→영화 메뉴→지도→꺼짐), 아래 턱의 −/+=밝기, 턱의 왼쪽=전원
  const NEXT={off:'wel',wel:'menu',menu:'map',map:'off'},NM={off:'꺼짐',wel:'환영 화면',menu:'영화 메뉴',map:'비행 지도'};
  CV.ifeTap=(hit)=>{const o=hit.object;
@@ -254,6 +255,7 @@ function ifeBuild(G,seats,rows,yF){const X=ifeTex(),h1=i=>{const x=Math.sin(i*91
    if(u.x>=.63&&u.x<.76){bright[si]=Math.min(1,bright[si]+.2);apply();try{toast('화면 밝기 '+Math.round(bright[si]*100)+'%')}catch(e){}return true}
    if(u.x<.45){kind[si]=kind[si]==='off'?'wel':'off';apply();try{toast('화면 '+(kind[si]==='off'?'끔':'켬'))}catch(e){}return true}
    return false}
+  if(S2&&S2.tap(hit))return true;
   for(const k of KS)if(scr[k]===o){const si=o.userData.idx&&o.userData.idx[hit.instanceId];if(si==null)return false;kind[si]=NEXT[kind[si]];apply();try{toast('화면: '+NM[kind[si]])}catch(e){}return true}
   return false}}
 /* ---------- 편의시설: 화장실(실내 포함)·갤리(카트·오븐·커피메이커)·화장실 안내등 ----------
