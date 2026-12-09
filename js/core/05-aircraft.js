@@ -79,7 +79,7 @@ function makeEng(c,SP){
 const CUSMAX=6;let CUS=[];try{CUS=JSON.parse(localStorage.getItem('sim_custom')||'[]').filter(c=>c&&c.eng&&c.spec)}catch(e){}
 function customType(c){
  const B=ACT[c.base]||ACT[0],SP=specOf({spec:c.spec}),eng=makeEng(c.eng,SP),n=eng.length,nb=B.eng?B.eng.length:2,tm=c.eng.tm||1;
- return Object.assign({},B,{n:c.name||'커스텀',e:c.eng.sc||1,er:B.e,t:B.t*nb*tm/n,fb:B.fb*nb*tm/n,spec:SP,eng,al:[B.al[0],B.al[1]],cus:1,base:c.base,cfg:c,tmk:c.eng.kind==='prop'?.9:.45,crz:c.eng.kind==='prop'?96:(B.crz!=null?B.crz:[125,116,136][c.base]||125)})}
+ return Object.assign({},B,{n:c.name||'커스텀',e:c.eng.sc||1,er:B.e,t:B.t*nb*tm/n,fb:B.fb*nb*tm/n,spec:SP,eng,al:[(c.livery|0)%ACL.length,((c.livery|0)+1)%ACL.length],cus:1,base:c.base,cfg:c,tmk:c.eng.kind==='prop'?.9:.45,crz:c.eng.kind==='prop'?96:(B.crz!=null?B.crz:[125,116,136][c.base]||125)})}
 function cusRebuild(){// ACT 의 커스텀 구간(기본 기종 뒤)을 저장 목록에 맞게 다시 채운다
  const nb=ACT.findIndex(t=>t.cus);if(nb>=0)ACT.length=nb;CUS.forEach(c=>ACT.push(customType(c)))}
 function cusSave(){try{localStorage.setItem('sim_custom',JSON.stringify(CUS))}catch(e){}}
