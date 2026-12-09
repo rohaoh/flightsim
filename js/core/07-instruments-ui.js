@@ -71,7 +71,7 @@ function drawPFD(a,kt,alt,vs,agl,spd){
  if(ap.on){const hx=CX+(((ap.hdgT-a.hd+540)%360)-180)*3.4;px.fillStyle=mg;px.fillRect(cl(hx,56,384)-2,160,4,6)}px.restore();
  px.fillStyle='#ffd400';px.beginPath();px.moveTo(CX,181);px.lineTo(CX-4,187);px.lineTo(CX+4,187);px.fill();TX(String(Math.round(a.hd)%360).padStart(3,'0')+'°',CX,200,13,tx,'center');
  // 엔진/상태
- for(let i=0;i<2;i++){const c=st.fire[i]>0?'#ff4538':st.cut[i]||!ew(i)?'#667788':'#3ddc84';gaugeArc(20+i*34,190,13,st.n1[i],'N1 '+(i+1),c,lb)}
+ for(let i=0;i<2;i++){const c=st.fire[i]>0?'#ff4538':st.cut[i]||!ew(i)?'#667788':'#3ddc84';gaugeArc(20+i*34,190,13,st.n1[i],'N1 '+(engO.length>2?(i?'R':'L'):(i+1)),c,lb)}
  TX(st.fsys?'연료 '+(st.fuel/1000).toFixed(1)+'t':'연료 ∞',398,176,10,lb,'center');
  const L=[['기어 '+(st.gd>.95?'▼':st.gd<.05?'▲':'…'),st.gt?'#3ddc84':tx],['플랩 '+st.flap,tx],['BRK '+(st.brake?'ON':'OFF'),st.brake?'#ffb020':lb]];L.forEach((l,k)=>TX(l[0],414,187+k*10,10,l[1],'center'))}
 const _ckEl=document.getElementById('cockpit');
@@ -206,7 +206,7 @@ $('nsw').onclick=()=>{if(st.pax)return toast('승객 탑승 중에는 목적지�
 function paint(id,c,s,o){const e=$(id);e.setAttribute('fill',c);e.setAttribute('stroke',s);e.style.opacity=o||1}
 function ui(){
  ckU();
- {for(let i=0;i<2;i++){const on=!st.cut[i]&&ew(i)&&!st.edead[i];BT['e'+i].classList.toggle('on',on);BT['e'+i].textContent='엔진'+(i+1)+(st.edead[i]||!ew(i)?' 파손':on?' ON':' OFF')}BT.fs.classList.toggle('on',!!st.fsys);cfgU();ringU();BT.fs.textContent='연료 시스템 (J) '+(st.fsys?'ON':'OFF');mi()}BT.g.classList.toggle('on',!!st.gt);BT.f.textContent='플랩 (V) '+st.flap;BT.b.classList.toggle('on',!!st.brake);BT.a.classList.toggle('on',!!st.assist);BT.p.classList.toggle('on',!!ap.on);
+ {for(let i=0;i<2;i++){const on=!st.cut[i]&&ew(i)&&!st.edead[i];BT['e'+i].classList.toggle('on',on);BT['e'+i].textContent=(engO.length>2?(i?'우측 엔진':'좌측 엔진'):'엔진'+(i+1))+(st.edead[i]||!ew(i)?' 파손':on?' ON':' OFF')}BT.fs.classList.toggle('on',!!st.fsys);cfgU();ringU();BT.fs.textContent='연료 시스템 (J) '+(st.fsys?'ON':'OFF');mi()}BT.g.classList.toggle('on',!!st.gt);BT.f.textContent='플랩 (V) '+st.flap;BT.b.classList.toggle('on',!!st.brake);BT.a.classList.toggle('on',!!st.assist);BT.p.classList.toggle('on',!!ap.on);
  for(let i=0;i<2;i++){BT['h'+i].classList.toggle('used',!!st.cut[i]);BT['h'+i].classList.toggle('bad',st.fire[i]>0&&!st.cut[i]);BT['b'+i].textContent=(i?'4 엔진2':'3 엔진1')+' 소화제 ×'+st.bot[i];BT['b'+i].classList.toggle('used',!st.bot[i])}
  BT.ej.classList.toggle('bad',!!st.ej);UL();
  const OK=['#10b981','#a7f3d0'],FI=['#f59e0b','#fef08a'],DE=['#991b1b','#f87171'];

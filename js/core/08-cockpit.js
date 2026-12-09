@@ -96,7 +96,7 @@ function drawEicas(g,w,h){g.fillStyle='#04070a';g.fillRect(0,0,w,h);g.textAlign=
  for(let i=0;i<2;i++){const cx=70+i*130,cy=92,r=44,n=cl(st.n1[i],0,1),bad=st.cut[i]||!ew(i),col=st.fire[i]>0?'#ff4538':bad?'#ffb020':'#3ddc84',a1=2.356+4.712*n;
   g.lineWidth=8;g.strokeStyle='#27313a';g.beginPath();g.arc(cx,cy,r,2.356,7.068);g.stroke();g.strokeStyle=col;g.beginPath();g.arc(cx,cy,r,2.356,a1);g.stroke();
   g.lineWidth=3;g.strokeStyle='#fff';g.beginPath();g.moveTo(cx,cy);g.lineTo(cx+Math.cos(a1)*(r-8),cy+Math.sin(a1)*(r-8));g.stroke();
-  g.fillStyle=col;g.font='bold 22px monospace';g.fillText((n*100).toFixed(1),cx,cy+40);g.fillStyle='#9fb3c1';g.font='13px monospace';g.fillText('N1 ENG '+(i+1),cx,cy-r-8)}
+  g.fillStyle=col;g.font='bold 22px monospace';g.fillText((n*100).toFixed(1),cx,cy+40);g.fillStyle='#9fb3c1';g.font='13px monospace';g.fillText('N1 ENG '+(engO.length>2?(i?'R':'L'):(i+1)),cx,cy-r-8)}
  g.textAlign='left';g.font='bold 16px monospace';
  const row=(x,y,a,b,c)=>{g.fillStyle='#9fb3c1';g.fillText(a,x,y);g.fillStyle=c||'#3ddc84';g.fillText(b,x+80,y)};
  const n0=cl(st.n1[0],0,1),n1=cl(st.n1[1],0,1);
@@ -267,7 +267,7 @@ function mcRows(){const b=brgTo(),f=n=>Math.round(n),kt=st.ias*1.944,alt=P.posit
  case 'PROG':return{t:'PROGRESS',r:[row('TO '+tg,M),row('DIST '+(b.d/1000).toFixed(1)+'KM',C),row('IAS '+f(kt)+'KT',G,null,'ALT '+f(alt)+'FT',G),row('V/S '+f(st.v.y*196.85)+'FPM',G),row('FUEL '+f(st.fuel)+'KG',A),row('<MENU',G,mn)]};
  case 'PERF':return{t:'PERF',r:[row('VR '+(typeof VR!='undefined'?f(VR*1.944)+'KT':'---'),G),row('<FLAP '+st.flap,W,()=>flap()),row('<GEAR '+(st.gt?'DOWN':'UP'),W,()=>gear(),'SPD BRK>',A,()=>spl()),row('TRIM '+(st.trim>=0?'+':'')+f(st.trim*100),C,null,'RESET>',A,()=>{st.trim=0}),row('',W),row('<MENU',G,mn)]};
  case 'INIT':return{t:'INIT',r:[row('<A/P '+onf(ap.on),G,()=>apT()),row('<A/THR',G,()=>fcuAthr()),row('<NAV',G,()=>apNavT()),row('<APPR ILS',G,()=>appr()),row('',W),row('<MENU',G,mn)]};
- case 'DATA':return{t:'DATA',r:[row('N1 ENG1 '+f(st.n1[0]*100)+'%',G),row('N1 ENG2 '+f(st.n1[1]*100)+'%',G),row('FUEL '+f(st.fuel)+'KG',A),row('PAX '+(st.pax|0),C),row('THR '+f(st.thr*100)+'%',G),row('<MENU',G,mn)]};
+ case 'DATA':return{t:'DATA',r:[row('N1 ENG'+(engO.length>2?' L ':'1 ')+f(st.n1[0]*100)+'%',G),row('N1 ENG'+(engO.length>2?' R ':'2 ')+f(st.n1[1]*100)+'%',G),row('FUEL '+f(st.fuel)+'KG',A),row('PAX '+(st.pax|0),C),row('THR '+f(st.thr*100)+'%',G),row('<MENU',G,mn)]};
  case 'RAD':return{t:'RADIO NAV',r:[row('ILS '+tg,M),row('FREQ 110.30',C),row('<APPR ARM',G,()=>appr()),row('',W),row('',W),row('<MENU',G,mn)]};
  case 'FUEL':return{t:'FUEL',r:[row('FOB '+f(st.fuel)+'KG',G),row(f(st.fuel/FMAX*100)+'% FULL',C),row('<SYSTEM '+onf(st.fsys),A,()=>fuelT()),row('',W),row('',W),row('<MENU',G,mn)]};
  case 'SEC':return{t:'ENGINES',r:[row('<ENG 1 '+(st.cut[0]?'OFF':'RUN'),st.cut[0]?A:G,()=>engT(0)),row('<ENG 2 '+(st.cut[1]?'OFF':'RUN'),st.cut[1]?A:G,()=>engT(1)),row('',W),row('',W),row('',W),row('<MENU',G,mn)]};
