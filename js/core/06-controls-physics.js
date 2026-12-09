@@ -326,6 +326,12 @@ function autoLand(){if(!st||st.dead||st.ej)return;if(!st.air)return toast('자�
  if(!ap.on)apT();if(!ap.on)return;
  if(now>=0){appr();if(ap.appr)return toast('자동 착륙 — '+RW[i].sn+' 활주로가 정면이라 바로 접근해요','g')}
  ap.appr=0;ap.nav=1;ap.taOn=0;ap.taH=null;routeSet();toast('자동 착륙 — '+RW[i].sn+' 활주로로 경로를 잡고 정렬한 뒤 착륙해요','g')}
+/* AP 수직 명령 보정: (1) 바로 직전 값에서 초당 3 m/s 씩만 바뀌게(승객 승차감, 고도 포착 때 피치가 확 꺾이지 않게) (2) 실속 여유 보호: 속도가 현재 형상 실속속도의 1.2배 아래면 상승 금지, 추력이 모자라 목표 속도보다 8m/s 이상 느리면 상승률 감소. 지형회피·ILS(urgent)는 보정 없음 */
+function apVs(v,urgent,dt,vy){if(!ap.on||ap.vc==null||!(ap.vct>performance.now()-500))ap.vc=urgent?v:vy;ap.vct=performance.now();
+ if(!urgent){const fi=Math.min(3,Math.floor(st.fp)),vsl=Math.sqrt(2*(EM+st.fuel)*G/(1.225*WA*Math.min(2.3,.2+FL[fi]+1.5)));
+  if(v>0){if(st.ias<vsl*1.2)v=Math.min(v,0);else if(st.thr>.9&&st.ias<ap.spdT-8)v*=cl(1-(ap.spdT-8-st.ias)/12,0,1)}
+  ap.vc+=cl(v-ap.vc,-3*dt,3*dt)}else ap.vc=v;
+ return ap.vc}
 function apNavT(){if(st.dead||st.ej)return;if(st.air&&!ap.nav)ap.gaN=0;if(CFG.free)return toast('자유 비행에는 경로가 없어','w');if(!st.air){ap.navArm^=1;if(ap.navArm&&(!NPL.length||RPk=='A'))routeSet();return toast(ap.navArm?'LNAV 대기 — 이륙 링을 따라 이륙하면 자동 연결 (링 → 순항 → 착륙 링까지 LNAV가 담당)':'LNAV 대기 해제',ap.navArm?'g':'w')}ap.navArm=0;
  if(ap.nav){ap.nav=0;return toast('LNAV 해제')}if(!ap.on)apT();if(!ap.on)return;ap.nav=1;ap.appr=0;if(!NPL.length||RPk!='A')routeSet();toast('LNAV ON — 경로 자동 추적 · 지형 회피 우선','g')}
 function lnav(p,at){if(!st.air||CFG.free||!NPL.length)return;const n=NPL.length,j=RRn;
@@ -411,9 +417,9 @@ function step(dt){
   if(q.h<70&&q.h>20&&Math.abs(eg)>50){ap.appr=0;ap.altT=p.y+300;ap.hdgT=0;ap.vs=0;goAround('불안정 접근 — 복행')}
   if(q.h<60&&q.h>15&&ax>q.rw.w*.45){ap.appr=0;ap.altT=p.y+300;ap.hdgT=0;ap.vs=0;goAround('ILS 이탈 — 복행')}}
  if(ap.on&&ap.vsOn&&!ap.appr&&((ap.vsSel>.3&&p.y>=ap.altT-15)||(ap.vsSel<-.3&&p.y<=ap.altT+15)))ap.vsOn=0;
- if(ap.on){const gam=Math.asin(cl(v.y/spd,-1,1)),vsT=(ta&&ta.ex>0)?ta.vs:ap.appr?ap.vs:ap.vsOn?ap.vsSel:cl((ap.altT-p.y)*.1,ap.exp?-12:-7,ap.exp?14:9),gt=Math.asin(cl(vsT/spd,-.3,.3));ap.i=cl(ap.i+(gt-gam)*.3*dt,-.3,.3);tg.p=cl(2*(gt-gam)+ap.i,-1,1);
+ if(ap.on){const gam=Math.asin(cl(v.y/spd,-1,1)),vsT=apVs((ta&&ta.ex>0)?ta.vs:ap.appr?ap.vs:ap.vsOn?ap.vsSel:cl((ap.altT-p.y)*.1,ap.exp?-12:-7,ap.exp?14:9),!!(ta&&ta.ex>0)||!!ap.appr,dt,v.y),gt=Math.asin(cl(vsT/spd,-.3,.3));ap.i=cl(ap.i+(gt-gam)*.3*dt,-.3,.3);tg.p=cl(2*(gt-gam)+ap.i,-1,1);
   const he=(((ta&&ta.h!=null?ta.h:ap.hdgT+(window.FlightPath?FlightPath.wcaAppr():0))-at.hd+540)%360)-180,bt=cl(he*.8+(ta&&ta.h!=null||!window.FlightPath?0:FlightPath.ff()),-25,25);tg.r=cl((bt-at.bk*57.3)*.06,-1,1);
-  if(st.ps===null)st.ps=spd;const ac=(spd-st.ps)/Math.max(dt,.001);st.ps=spd;st.sa+=(ac-st.sa)*Math.min(1,dt*2);if(!ap.noAt)st.thr+=(cl(.2+.05*(ap.spdT-st.ias)-.25*st.sa,0,1)-st.thr)*dt;if(ap.appr&&agl<8)st.thr=Math.max(0,st.thr-dt);if(ta&&ta.ex>0)st.thr+=(1-st.thr)*Math.min(1,dt*2)}
+  if(st.ps===null)st.ps=spd;const ac=(spd-st.ps)/Math.max(dt,.001);st.ps=spd;st.sa+=(ac-st.sa)*Math.min(1,dt*2);if(!ap.noAt)st.thr+=(cl(.2+.05*(ap.spdT-st.ias)-.25*st.sa+(ap.appr?0:vsT*.012),0,1)-st.thr)*dt;if(ap.appr&&agl<8)st.thr=Math.max(0,st.thr-dt);if(ta&&ta.ex>0)st.thr+=(1-st.thr)*Math.min(1,dt*2)}
  else if(!st.ej){tg=I;if(K.KeyR||K.ShiftLeft||K.ShiftRight)st.thr=Math.min(1,st.thr+dt*.35);if(K.KeyF||K.ControlLeft||K.ControlRight)st.thr=Math.max(0,st.thr-dt*.35)}
  if(st.roll){const q=ils(),hd=((at.hd+180)%360)-180;tg.y=cl((cl(-q.x*.5,-6,6)-hd)*.12-v.x*.01,-1,1);if(spd<30){st.rev=0;st.thr=0}if(spd<2||I.y||st.air)st.roll=0}
  const k6=Math.min(1,dt*6);ctl.p+=(tg.p-ctl.p)*k6;ctl.r+=(tg.r-ctl.r)*k6;ctl.y+=((st.ej?0:st.roll?tg.y:I.y)-ctl.y)*k6;
