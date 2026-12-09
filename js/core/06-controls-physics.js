@@ -161,7 +161,7 @@ function routeSet(){if(typeof P=='undefined'||!P||!st)return;const d0=RW[st.dep=
   /* 이륙 링 맨 끝(+800)에서 순항 링이 시작되도록 */
   const uP=(p.z-d0.z)*dz,same=DEP.rw&&DEP.rw.x===d0.x&&DEP.rw.z===d0.z&&DEP.u!=null,uE=(same?DEP.u:uP+minTO(d0,gs))+5600+800;
   A=new V3(d0.x,0,d0.z+dz*uE);a0=d0.el+HG+22+5600*.07+56}
- const fz=t.z+t.len/2-300+8000,F=new V3(t.x,t.el+HG+8000*.0524+40,fz),I=[t.x,fz+5000];
+ const fz=t.z+t.len/2-300+8000,F=new V3(t.x,t.el+HG+8000*.0524+30,fz),I=[t.x,fz+5000];
  /* 최종 접근 정렬: 접선 진입 + 선회 호(필요하면 한 바퀴) — 불가능한 턴 제거 */
  const vr=cl(gs,80,130),Rt=Math.min(3600,vr*vr/4.5*1.15),Aa=dv?[A.x+dv.x*2500,A.z+dv.z*2500]:[A.x,A.z];
  const cand=sd=>{const C=[t.x+sd*Rt,I[1]],dx=Aa[0]-C[0],dz=Aa[1]-C[1],d=Math.hypot(dx,dz);if(d<=Rt*1.3)return null;
@@ -178,9 +178,10 @@ function routeSet(){if(typeof P=='undefined'||!P||!st)return;const d0=RW[st.dep=
  let L=0;const seg=[];for(let i=1;i<path.length;i++){const d=Math.hypot(path[i][0]-path[i-1][0],path[i][1]-path[i-1][1]);seg.push(d);L+=d}
  const tail=Math.hypot(F.x-I[0],F.z-I[1]),Larc=arc?arc.dl*Rt:0,L1=L-tail-Larc,sp=Math.max(3200,L1/9),pts=[];
  const at2=s=>{let a=s;for(let i=0;i<seg.length;i++){if(a<=seg[i]||i==seg.length-1){const u=seg[i]?Math.min(1,a/seg[i]):0;return[path[i][0]+(path[i+1][0]-path[i][0])*u,path[i][1]+(path[i+1][1]-path[i][1])*u]}a-=seg[i]}};
- const ss=[];for(let s0=0;s0<L1-sp*.5;s0+=sp)ss.push(s0);
+ /* 링 간격을 이어서: 이륙 링(800m) -> 1600 -> 2400 -> 순항 간격, 착륙 쪽은 순항 간격 -> 점점 좁혀 접근 링(800m)으로 */
+ const ss=[];{const GU=[1600,2400];let s0=0,k=0;while(s0<L1-sp*.5){ss.push(s0);s0+=k<GU.length?Math.min(GU[k],sp):sp;k++}}
  if(arc){const n=Math.max(1,Math.round(Larc/(Rt*.8)));for(let j=0;j<n;j++)ss.push(L1+Larc*j/n)}
- ss.push(L1+Larc,L1+Larc+tail*.5,L);
+ ss.push(L1+Larc,L1+Larc+tail*.36,L1+Larc+tail*.68,L1+Larc+tail*.88,L);
  ss.forEach(s0=>{const q=at2(s0);pts.push({x:q[0],z:q[1],s:s0})});
  const n=Math.min(pts.length,RR.length),H0=Math.min(900,L*.1);if(n<pts.length)pts.splice(n-1,pts.length-n,pts[pts.length-1]);
  const dn=[];for(let s0=0;s0<=L+250;s0+=250){const sc=Math.min(L,s0),q=at2(sc),q2=at2(Math.min(L,sc+60)),dx=q2[0]-q[0],dz=q2[1]-q[1],l=Math.hypot(dx,dz)||1,nx=-dz/l,nz=dx/l;let m=0;for(const o of[-350,-175,0,175,350])m=Math.max(m,obsH(q[0]+nx*o,q[1]+nz*o));dn.push({s:sc,r:m+CLR+HG})}
