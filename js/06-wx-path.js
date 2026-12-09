@@ -216,6 +216,8 @@ function wcaFor(trk){const h=trk*D2R,n=[Math.cos(h),Math.sin(h)],cr=WX.mx*n[0]+W
 const Rturn=(v,phi)=>v*v/(G*Math.tan(phi*D2R));
 const DEPX={rw:null,dir:null,u:null,lk:null,fr:0};window.ATC_DEPX=DEPX;
 const vPlan=(s,sA,sF)=>{const cur=st&&st.air?Math.min(170,tas()):0;return s-sA<14000?Math.max(95,cur):sF-s<10000?88:Math.max(110,Math.min(160,Math.max((ap&&ap.spdT)||120,cur)))};
+/* 순항 경로가 기준으로 삼은 이륙 링 시작 거리(없으면 null) */
+function depU(){return DEPX.rw&&DEPX.u!=null?DEPX.u:(DEP.rw&&DEP.u!=null?DEP.u:null)}
 function buildPath(){FP.path=null;FP.npl=null;if(typeof NPL==='undefined'||!NPL.length||CFG.free||!st)return;
  const t=RW[st.tgt];if(!t||!NPF)return;const F=NPF,p=P.position,n0=NPL.length;
  // 출발 기준: A(이륙 링 끝 +800) · 진입 방향 dv
@@ -249,7 +251,7 @@ function buildPath(){FP.path=null;FP.npl=null;if(typeof NPL==='undefined'||!NPL.
  NPL.length=0;for(const v of P3)NPL.push(v);
  RR.forEach((m,i)=>{if(i<NPL.length){const s0=S2[i],a=[D.xAt(s0-60),D.yAt(s0-60),D.zAt(s0-60)],b=[D.xAt(s0+60),D.yAt(s0+60),D.zAt(s0+60)],dir=new V3(b[0]-a[0],b[1]-a[1],b[2]-a[2]).normalize();
    m.position.copy(NPL[i]);m.lookAt(NPL[i].clone().add(dir));m.userData.d.copy(dir);m.userData.on=1}else m.userData.on=0});
- RRn=0;FP.path=D;FP.npl=NPL;FP.k=0;
+ RRn=0;FP.path=D;FP.npl=NPL;FP.k=0;FP.bu=depU();
  let mx=0;for(const a of D.arcs)mx=Math.max(mx,a.bank);FP.sum={turns:D.arcs.filter(a=>a.dl>5*D2R).length,maxBank:mx,len:D.L}}
 function turnAt(Q,i){if(Q.length<i+2)return;const Ai=Q[i],Pv=Q[i-1];let ux=Ai.x-Pv.x,uz=Ai.z-Pv.z,l=Math.hypot(ux,uz)||1;ux/=l;uz/=l;
  // 목표점: A 뒤 첫 제어점 중 A에서 충분히 먼 점
@@ -324,7 +326,10 @@ window.routeSet=function(){const r=_rs.apply(this,arguments);safe(buildPath);ret
 for(let i=RR.length;i<48;i++){const m=new THREE.Mesh(new THREE.RingGeometry(38,43,36),new THREE.MeshBasicMaterial({color:0x38bdf8,transparent:true,opacity:.4,side:THREE.DoubleSide,depthWrite:false,fog:false}));m.visible=false;m.userData.d=new V3();S.add(m);RR.push(m)}
 {const old=RL.geometry.attributes.position;RL.geometry.setAttribute('position',new THREE.BufferAttribute(new Float32Array(3*420),3));old&&old.array&&RL.geometry.attributes.position.array.set(old.array.subarray(0,Math.min(old.array.length,1260)))}
 const _ringU=window.ringU;
-window.ringU=function(){_ringU();safe(arwRings);safe(pathLine)};
+window.ringU=function(){_ringU();safe(arwRings);
+ /* 활주로 위에서 이륙 링 위치(DEP.u)가 달라지면(정지 중 재계산, 굴러가기 시작, 위치 이동) 순항 링이 이륙 링 끝에 안 붙으므로 경로를 다시 만든다 */
+ if(!st.air&&!st.dead&&!CFG.free&&FP.npl===NPL&&NPL.length){const u=depU();if(u!=null&&FP.bu!=null&&Math.abs(u-FP.bu)>25&&performance.now()-RPt>1200)safe(routeSet)}
+ safe(pathLine)};
 function arwRings(){const p=P.position,show=!CFG.free&&(CFG.ring>0||(ap&&ap.nav))&&!st.dead,gs0=Math.hypot(st.v.x,st.v.z);
  if(!st.air&&!st.landed){const rw=DEP.rw;if(rw&&rw.h!==undefined){const h=att().hd*D2R,sg=Math.sign(Math.sin(h)*rw.sh-Math.cos(h)*rw.ch)||1,dir=[rw.sh*sg,rw.ch*sg];
    if(DEPX.rw!==rw||!DEPX.dir||DEPX.dir[0]!==dir[0]){DEPX.rw=rw;DEPX.dir=dir;DEPX.lk=null}
