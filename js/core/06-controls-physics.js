@@ -205,7 +205,7 @@ function ringAdv(p){const gs=Math.hypot(st.v.x,st.v.z),n=performance.now();
   if(why>1&&RRn+1<NPL.length)toast('링을 놓칠 것 같아 → 다음 링으로 경로 변경','w');
   RRn++;RRk=-1}}
 /* 최소 이륙거리: 현재 속도에서 이륙 속도(양력=중량)까지 최대추력 가속 거리 + 회전·상승(약 4초) */
-function minTO(rw,v0){const m=EM+st.fuel,rho=1.225*Math.exp(-Math.max(rw.el,0)/8500),sr=rho/1.225,fe=st.flap>0?st.flap:2,c0=.2+FL[Math.min(3,fe)],CLr=c0+5*.15,vLO=Math.max(VR,Math.sqrt(2*m*G/(rho*WA*CLr))),CD=CD0+CDI*c0*c0*.69+fe*.012+.02;
+function minTO(rw,v0){const m=EM+st.fuel+(st.pax|0)*95,rho=1.225*Math.exp(-Math.max(rw.el,0)/8500),sr=rho/1.225,fe=st.flap>0?st.flap:2,c0=.2+FL[Math.min(3,fe)],CLr=c0+5*.15,vLO=Math.max(VR,Math.sqrt(2*m*G/(rho*WA*CLr))),CD=CD0+CDI*c0*c0*.69+fe*.012+.02;
  let v=Math.max(0,v0),x=0;
  for(let i=0;i<600&&v<vLO;i++){const dt=.25,qd=.5*rho*v*v,T=2*TT*Math.pow(sr,.75)*(1-TMK*Math.min(v/340.3,.85)),a=(T-qd*WA*CD)/m-.025*G;if(a<.05)break;v=Math.min(vLO,v+a*dt);x+=v*dt}
  return Math.max(150,x+vLO*4)}
@@ -329,7 +329,7 @@ function autoLand(){if(!st||st.dead||st.ej)return;if(!st.air)return toast('자�
  ap.appr=0;ap.nav=1;ap.taOn=0;ap.taH=null;routeSet();toast('자동 착륙 — '+RW[i].sn+' 활주로로 경로를 잡고 정렬한 뒤 착륙해요','g')}
 /* AP 수직 명령 보정: (1) 바로 직전 값에서 초당 3 m/s 씩만 바뀌게(승객 승차감, 고도 포착 때 피치가 확 꺾이지 않게) (2) 실속 여유 보호: 속도가 현재 형상 실속속도의 1.2배 아래면 상승 금지, 추력이 모자라 목표 속도보다 8m/s 이상 느리면 상승률 감소. 지형회피·ILS(urgent)는 보정 없음 */
 function apVs(v,urgent,dt,vy){if(!ap.on||ap.vc==null||!(ap.vct>performance.now()-500))ap.vc=urgent?v:vy;ap.vct=performance.now();
- if(!urgent){const fi=Math.min(3,Math.floor(st.fp)),vsl=Math.sqrt(2*(EM+st.fuel)*G/(1.225*WA*Math.min(2.3,.2+FL[fi]+1.5)));
+ if(!urgent){const fi=Math.min(3,Math.floor(st.fp)),vsl=Math.sqrt(2*(EM+st.fuel+(st.pax|0)*95)*G/(1.225*WA*Math.min(2.3,.2+FL[fi]+1.5)));
   if(v>0){if(st.ias<vsl*1.2)v=Math.min(v,0);else if(st.thr>.9&&st.ias<ap.spdT-8)v*=cl(1-(ap.spdT-8-st.ias)/12,0,1)}
   ap.vc+=cl(v-ap.vc,-3*dt,3*dt)}else ap.vc=v;
  return ap.vc}
@@ -394,7 +394,7 @@ function txLim(p){let d=1e9;for(const g of GS){const q=Math.hypot(p.x-g.x,p.z-g.
 function step(dt){
  if(st.dead)return;const p=P.position,v=st.v,at=att();
  const gh=Math.max(0,terrain(p.x,p.z)),down=st.gd>.8,H=down?HG:HB,agl=p.y-gh-H;
- const tn=performance.now()/1000,wk=cl((agl-10)/150,0,1),va=v.clone().sub(window.WX?WX.vec(T3,p,tn,agl,wk):T3.set(5+Math.sin(tn*.7)*1.5+Math.sin(tn*2.3),Math.sin(tn*1.9)*.8,Math.sin(tn*1.1)).multiplyScalar(wk)),spd=Math.max(va.length(),.1),m=EM+st.fuel;
+ const tn=performance.now()/1000,wk=cl((agl-10)/150,0,1),va=v.clone().sub(window.WX?WX.vec(T3,p,tn,agl,wk):T3.set(5+Math.sin(tn*.7)*1.5+Math.sin(tn*2.3),Math.sin(tn*1.9)*.8,Math.sin(tn*1.1)).multiplyScalar(wk)),spd=Math.max(va.length(),.1),m=EM+st.fuel+(st.pax|0)*95;
  st.fp+=cl(st.flap-st.fp,-dt*.25,dt*.25);st.sp+=cl(st.spl/3-st.sp,-dt*2,dt*2);if(agl>3)st.rev=0;
  const f=Vf.set(0,0,-1).applyQuaternion(P.quaternion),u=Vu.set(0,1,0).applyQuaternion(P.quaternion),r=Vr.set(1,0,0).applyQuaternion(P.quaternion);
  const I=inp();if(ap.on){const gp=gyro.enabled?gyro.p:0,gr=gyro.enabled?gyro.r:0,key=['KeyW','KeyS','KeyA','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].some(k=>K[k])||(dr.on&&cm!==2&&Math.max(Math.abs(dr.x),Math.abs(dr.y))>.15);
@@ -407,7 +407,7 @@ function step(dt){
  if(ap.on&&ap.appr){const q=ils(),gsp=Math.max(30,Math.hypot(v.x,v.z)),trk=Math.atan2(v.x,-v.z)*57.2958,drift=((trk-at.hd+540)%360)-180,ax=Math.abs(q.x);
   ap.xi=0;
   /* 접근 속도: 기종·현재 무게의 착륙 형상 실속속도 x1.3 (먼 거리에서는 +5m/s 에서 서서히 줄임). 고정 70 m/s 가 아님 */
-  const vs0=Math.sqrt(2*(EM+st.fuel)*G/(1.225*WA*2.3)),vrf=cl(vs0*1.3,48,85),eg=q.h-q.gs;
+  const vs0=Math.sqrt(2*(EM+st.fuel+(st.pax|0)*95)*G/(1.225*WA*2.3)),vrf=cl(vs0*1.3,48,85),eg=q.h-q.gs;
   /* 중심선: 단거리에서는 가로 이동 명령 각도를 제한(짧은 최종에서 급선회 방지) */
   const lim=cl(q.d/250,6,30),want=cl(-q.x*.05,-lim,lim);ap.hdgT=(want-cl(drift,-15,15)+360)%360;
   ap.spdT=q.h<15?vrf-3:vrf+cl((q.h-30)/60,0,1)*5;

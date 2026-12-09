@@ -25,7 +25,7 @@ step=function(dt){
  _step(dt);
  if(!PH.on||!air0||st.dead||!st.air||st.ditch)return;
  const p=P.position,gh=Math.max(0,terrain(p.x,p.z)),agl=p.y-gh-(st.gd>.8?HG:HB);
- const v=st.v,spd=Math.max(v.length(),.1),m=EM+st.fuel;
+ const v=st.v,spd=Math.max(v.length(),.1),m=EM+st.fuel+(st.pax|0)*95;
  // 하중계수(조종사가 느끼는 G): 중력 뺀 가속의 기체 위쪽 성분
  u.set(0,1,0).applyQuaternion(q0);an.copy(AC);an.y+=G;const nz=an.dot(u)/G;PH.nz+=(nz-PH.nz)*Math.min(1,dt*8);
  if(agl<1.2)return; // 접지 직전·직후만 기존 지상 처리(예전 4m: 플레어 도중 피치 모델이 바뀌어 기수가 튀었다)

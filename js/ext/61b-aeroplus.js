@@ -15,7 +15,7 @@ window.step=step=function(dt){
  const vf=v.dot(F),vu=v.dot(U),vr=v.dot(Rr),al=Math.atan2(-vu,Math.max(vf,1)),be=Math.atan2(vr,Math.max(vf,1));
  const a1=Math.max(0,Math.abs(al)-.28),b1=Math.max(0,Math.abs(be)-.08);if(!a1&&!b1)return;
  const sa=Math.sin(Math.min(a1,1.2)),sb=Math.sin(Math.min(b1,1.2)),cdx=1.2*sa*sa+.9*sb*sb;
- const rho=1.225*Math.exp(-Math.max(P.position.y,0)/8500),m=(typeof EM!=='undefined'?EM:50000)+(st.fuel||0);
+ const rho=1.225*Math.exp(-Math.max(P.position.y,0)/8500),m=(typeof EM!=='undefined'?EM:50000)+(st.fuel||0)+(st.pax|0)*95;
  const a=.5*rho*sp*sp*(typeof WA!=='undefined'?WA:125)*cdx/Math.max(m,1000);
  v.multiplyScalar(1-Math.min(.5,a*dt/sp))};
 })();

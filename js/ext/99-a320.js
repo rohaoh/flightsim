@@ -20,7 +20,7 @@ const DU={pfd1:mkC(),nd1:mkC(),ewd:mkC(),sd:mkC(),nd2:mkC(),pfd2:mkC(),isis:mkC(
 const A=window.A320={DU,on:true,built:null};
 /* ---------- 데이터 ---------- */
 function data(){const a=att(),p=P.position,v=st.v,spd=Math.max(v.length(),.01),alt=p.y*3.281,rho=1.225*Math.exp(-Math.max(p.y,0)/8500),a0=340.3-.0045*Math.min(Math.max(p.y,0),11000);
- const m=(typeof EM!=='undefined'?EM:48000)+(st.fuel||0),fi=Math.floor(st.fp||0),c0=.2+FL[fi]+(FL[Math.min(3,fi+1)]-FL[fi])*((st.fp||0)-fi),
+ const m=(typeof EM!=='undefined'?EM:48000)+(st.fuel||0)+(st.pax|0)*95,fi=Math.floor(st.fp||0),c0=.2+FL[fi]+(FL[Math.min(3,fi+1)]-FL[fi])*((st.fp||0)-fi),
   vs1g=Math.sqrt(2*m*9.81/(rho*(typeof WA!=='undefined'?WA:125)*(c0+1.5)))*Math.sqrt(rho/1.225),
   trk=(Math.atan2(v.x,-v.z)/D2R+360)%360,gs=Math.hypot(v.x,v.z),gh=Math.max(0,terrain(p.x,p.z)),ra=(p.y-gh-(st.gd>.8?HG:HB)+1.5)*3.281;
  const vmax=[350,230,200,185,177][Math.min(4,Math.round((st.fp||0)*4/3))]||350;
