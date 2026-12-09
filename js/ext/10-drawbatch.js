@@ -79,7 +79,7 @@ const pRm=THREE.Object3D.prototype.remove;THREE.Object3D.prototype.remove=functi
 const pAdd=THREE.Object3D.prototype.add;THREE.Object3D.prototype.add=function(...objs){for(const o of objs){const b=o&&PB.mem.get(o);if(b)unbatch(b,'re-add')}return pAdd.apply(this,objs)};
 const pTr=THREE.Object3D.prototype.traverse;THREE.Object3D.prototype.traverse=function(cb){pTr.call(this,cb);const st=PB.byParent.get(this);if(st&&st.size)for(const o of[...st])cb(o)};
 /* --- 주기 작업: 안정 객체 수집 → 배치, 배치 원본 이동 감시 --- */
-const WP=new THREE.Vector3();const cellOf=o=>{o.getWorldPosition(WP);return Math.floor(WP.x/CELL)+','+Math.floor(WP.z/CELL)};
+const WP=new THREE.Vector3();const cellBig=o=>{o.getWorldPosition(WP);return 'B'+Math.floor(WP.x/(CELL*4))+','+Math.floor(WP.z/(CELL*4))};const cellOf=o=>{o.getWorldPosition(WP);return Math.floor(WP.x/CELL)+','+Math.floor(WP.z/CELL)};
 function scan(){if(PB.off)return;const now=performance.now(),G=new Map(),GI=new Map();
  const cand=[];for(const c of S.children){if(c.isMesh)cand.push(c);else if((c.type==='Group'||c.type==='Object3D')&&c.visible)for(const d of c.children)if(d.isMesh)cand.push(d)}
  for(const o of cand){if(!ok(o))continue;const s=PB.seen.get(o);if(!s){PB.seen.set(o,{t:now,s:snap(o),m:o.material,g:o.geometry});continue}
@@ -97,7 +97,7 @@ function scan(){if(PB.off)return;const now=performance.now(),G=new Map(),GI=new 
  for(const[k,L]of G){const F=L.filter(o=>!used.has(o));if(F.length!==L.length)G.set(k,F)}
  for(const L of G.values()){if(L.length<3)continue;let cur=[],nv=0;for(const o of L){const n=o.geometry.attributes.position.count;if(nv+n>MAXB&&cur.length){if(cur.length>=3){makeBatch(cur);made++}cur=[];nv=0}cur.push(o);nv+=n}if(cur.length>=3){makeBatch(cur);made++}}
  // 남은 것(같은 재질이 셀당 3개 미만) → 재질 값이 같고 색만 다른 것끼리 정점 색으로 합침
- if(!VCOFF){const V=new Map();for(const L of G.values())for(const o of L){if(used.has(o)||PB.mem.has(o)||!vcOk(o))continue;const k=mkey(o.material)+'|'+akey(o.geometry)+'|'+(o.castShadow?1:0)+(o.receiveShadow?1:0)+(o.geometry.index?'i':'n')+'|'+cellOf(o);let A=V.get(k);if(!A)V.set(k,A=[]);A.push(o)}
+ if(!VCOFF){const V=new Map();for(const L of G.values())for(const o of L){if(used.has(o)||PB.mem.has(o)||!vcOk(o))continue;const k=mkey(o.material)+'|'+akey(o.geometry)+'|'+(o.castShadow?1:0)+(o.receiveShadow?1:0)+(o.geometry.index?'i':'n')+'|'+(o.geometry.attributes.position.count<=100?cellBig(o):cellOf(o));let A=V.get(k);if(!A)V.set(k,A=[]);A.push(o)}
   for(const L of V.values()){if(L.length<3)continue;let cur=[],nv=0;for(const o of L){const n=o.geometry.attributes.position.count;if(nv+n>MAXB&&cur.length){if(cur.length>=3){makeBatch(cur,true);made++}cur=[];nv=0}cur.push(o);nv+=n}if(cur.length>=3){makeBatch(cur,true);made++}}}
  if(made&&PB.debug)console.info('[PERF] batches +'+made,PB.stat)}
 function watch(){for(const b of[...PB.batches]){if(b.cm&&!b.dead)syncInst(b);if(b.vc&&!b.dead){let ch=false;for(let i=0;i<b.list.length&&!ch;i++){const a=msnap(b.list[i].material),z=b.vc[i];for(let j=0;j<a.length;j++)if(a[j]!==z[j]){ch=true;break}}if(ch){for(const o of b.list)o.userData.noVC=1;unbatch(b,'material');continue}}for(let i=0;i<b.list.length;i++)if(!same(b.list[i],b.snaps[i])){unbatch(b,'moved');break}}}
