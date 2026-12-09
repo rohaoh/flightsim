@@ -206,7 +206,7 @@ function ringAdv(p){const gs=Math.hypot(st.v.x,st.v.z),n=performance.now();
 /* 최소 이륙거리: 현재 속도에서 이륙 속도(양력=중량)까지 최대추력 가속 거리 + 회전·상승(약 4초) */
 function minTO(rw,v0){const m=EM+st.fuel,rho=1.225*Math.exp(-Math.max(rw.el,0)/8500),sr=rho/1.225,fe=st.flap>0?st.flap:2,c0=.2+FL[Math.min(3,fe)],CLr=c0+5*.15,vLO=Math.max(VR,Math.sqrt(2*m*G/(rho*WA*CLr))),CD=CD0+CDI*c0*c0*.69+fe*.012+.02;
  let v=Math.max(0,v0),x=0;
- for(let i=0;i<600&&v<vLO;i++){const dt=.25,qd=.5*rho*v*v,T=2*TT*Math.pow(sr,.75)*(1-.45*Math.min(v/340.3,.85)),a=(T-qd*WA*CD)/m-.025*G;if(a<.05)break;v=Math.min(vLO,v+a*dt);x+=v*dt}
+ for(let i=0;i<600&&v<vLO;i++){const dt=.25,qd=.5*rho*v*v,T=2*TT*Math.pow(sr,.75)*(1-TMK*Math.min(v/340.3,.85)),a=(T-qd*WA*CD)/m-.025*G;if(a<.05)break;v=Math.min(vLO,v+a*dt);x+=v*dt}
  return Math.max(150,x+vLO*4)}
 function ringU(){rpChk();const p=P.position,show=!CFG.free&&(CFG.ring>0||(ap&&ap.nav))&&!st.dead,rt=CFG.ring==2||!!(ap&&ap.nav);
  {const q=ils(),hl=!rt||RRn>=NPL.length||ap.appr;let nx=true;
@@ -418,7 +418,7 @@ function step(dt){
  const rho=1.225*Math.exp(-Math.max(p.y,0)/8500),qd=.5*rho*spd*spd,vf=va.dot(f),vu=va.dot(u),vr=va.dot(r),al=Math.atan2(-vu,Math.max(vf,1)),be=Math.atan2(vr,Math.max(vf,1)),fi=Math.floor(st.fp),c0=.2+FL[fi]+(FL[Math.min(3,fi+1)]-FL[fi])*(st.fp-fi),lw=(st.wing[0]?.5:.1)+(st.wing[1]?.5:.1);
  let CL=c0+5*al;if(al>.3)CL=c0+1.5-7*(al-.3);if(al<-.25)CL=c0-1.25+2.5*(al+.25);const gndNow=p.y<gh+H+.6;CL=cl(CL,-.9,2.3)*lw*(1-(gndNow?.85:.35)*st.sp);st.ias=spd*Math.sqrt(rho/1.225);const ge=Math.pow(16*Math.max(agl+3,3)/32,2),gk=ge/(1+ge);st.stall=al>.3&&spd>25&&agl>8;
  const CD=CD0+CDI*CL*CL*gk+st.sp*.15+st.gd*.02+st.fp*.012+Math.pow(Math.max(0,spd/(340.3-.0045*Math.min(p.y,11000))-.8)/.1,2)*.05+(2-st.wing[0]-st.wing[1])*.03+(st.tail?0:.02);
- const mach=spd/(340.3-.0045*Math.min(Math.max(p.y,0),11000)),Tt=(th[0]*EW[0]+th[1]*EW[1])*TT*Math.pow(rho/1.225,.75)*(1-.45*Math.min(mach,.85));
+ const mach=spd/(340.3-.0045*Math.min(Math.max(p.y,0),11000)),Tt=(th[0]*EW[0]+th[1]*EW[1])*TT*Math.pow(rho/1.225,.75)*(1-TMK*Math.min(mach,.85));
  st.gT=cl(qd*WA*CL/m/G,-1.5,4);
  AC.set(0,-G,0).addScaledVector(Ld.copy(u).addScaledVector(va,-u.dot(va)/(spd*spd)).normalize(),qd*WA*CL/m).addScaledVector(f,Tt*(st.rev?-.4:1)/m).addScaledVector(va,-qd*WA*CD/m/spd).addScaledVector(r,-qd*WA*.9*be/m);
  if(gndNow&&st.ias<VR&&AC.y>0)AC.y=0;v.addScaledVector(AC,dt);if(gndNow&&st.ias<VR&&v.y>0)v.y=0;p.addScaledVector(v,dt);
@@ -461,7 +461,7 @@ function fx(dt){
  if(fl.intensity>.01)fl.intensity*=Math.exp(-dt*2.5);if(shake>.005)shake=Math.max(0,shake-dt*2.4);
  if(!st.dead){P.updateMatrixWorld(true);
   if(APU.n>.02&&GFX!='low'&&!(cm==1&&!st.dead)&&typeof R.copyFramebufferToTexture=='function'){if(!HZ)hazeInit();if(!HZ.bad){const u=HZ.mat.uniforms,m=HZ.m;fus.localToWorld(HZ.p.set(0,.1,10.95));HZ.d.set(0,0,1).transformDirection(fus.matrixWorld);m.position.copy(HZ.p).addScaledVector(HZ.d,1.3);m.position.y+=.35;m.quaternion.copy(C.quaternion);m.scale.set(2.4,2.4,1);const dist=m.position.distanceTo(C.position),pxm=R.domElement.height/(2*Math.max(1,dist)*Math.tan(C.fov*Math.PI/360));m.visible=dist<300;u.uPx.value=cl(.05*pxm,1,16);u.uFade.value=cl(APU.n,0,1);u.uTime.value=performance.now()/1000}}else if(HZ)HZ.m.visible=false;
-  for(let i=0;i<2;i++){const f=st.fire[i];if(f>0&&ew(i)){engO[i].g.getWorldPosition(T1);for(let k=0;k<Math.ceil(f*3);k++)em(T1.clone().add(rv(.8)),st.v.clone().multiplyScalar(.08).add(new V3(rnd(-2,2),rnd(0,3),rnd(-2,2))),rnd(.5,1),rnd(2,4)*(.6+f),1);em(T1,st.v.clone().multiplyScalar(.05).add(new V3(0,2,0)),rnd(2,3.5),rnd(4,8),0)}}
+  for(let i=0;i<2;i++){const f=st.fire[i];const ek=f>0&&ew(i)?engPick(i):-1;if(ek>=0){engO[ek].g.getWorldPosition(T1);for(let k=0;k<Math.ceil(f*3);k++)em(T1.clone().add(rv(.8)),st.v.clone().multiplyScalar(.08).add(new V3(rnd(-2,2),rnd(0,3),rnd(-2,2))),rnd(.5,1),rnd(2,4)*(.6+f),1);em(T1,st.v.clone().multiplyScalar(.05).add(new V3(0,2,0)),rnd(2,3.5),rnd(4,8),0)}}
   for(const k of['w0','w1','t'])if(stump[k].visible&&Math.random()<.7){stump[k].getWorldPosition(T2);em(T2,st.v.clone().multiplyScalar(.05).add(new V3(0,3,0)),rnd(.4,.8),rnd(3,6),1);em(T2,st.v.clone().multiplyScalar(.05).add(new V3(0,3,0)),rnd(2,3.5),rnd(6,12),0)}}
  for(const q of PT){if(q.life<=0)continue;q.life-=dt;if(q.life<=0){q.s.visible=false;continue}const a=q.life/q.max,m=q.s.material;
   q.v.y-=q.g*dt;q.v.multiplyScalar(Math.max(0,1-dt*q.d));q.s.position.addScaledVector(q.v,dt);

@@ -96,7 +96,7 @@ function edgePts(e,fromId){return e.from===fromId?e.pts:e.pts.slice().reverse()}
 function other(e,id){return e.from===id?e.to:e.from}
 const TaxiwayRouter={
  supported(ap){return NET.ready&&NET.aps.has(ap)},
- span(){return safe(()=>18*(ACT[ACI>>1]||ACT[0]).s)||32},
+ span(){return safe(()=>{const T=ACT[ACI>>1]||ACT[0];return 18*T.s*((T.spec&&T.spec.ws)||1)})||32},
  setOccupied(edgeId,on){const e=TAXI_EDGES.find(q=>q.id===edgeId);if(e)e.occupied=!!on;return!!e},
  setClosed(edgeId,on,why){const e=TAXI_EDGES.find(q=>q.id===edgeId);if(!e)return false;e.closed=!!on;if(on)NET.closedWhy[e.id]=why||'closed';else delete NET.closedWhy[e.id];return true},
  usable(e,fromId,o){if(e.closed||e.occupied)return false;if(e.direction==='oneway'&&e.from!==fromId)return false;
